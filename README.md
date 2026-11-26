@@ -1,22 +1,4 @@
 # ESP32 Child Lock — شبیه‌ساز سه‌بعدی
 microprocessor-simulation-tw2-phase1-child-lock
 
-Live Demo : https://microprocessor-simulation-tw2-phase.vercel.app/[https://microprocessor-simulation-tw2-phase.vercel.app/]
-
-شبیه‌سازی تعاملی و سه‌بعدی پروژه‌ی درس ریزپردازنده (TW2، بخش ۱): قفل کودک ماشین لباسشویی با ESP32. با نگه داشتن دکمه به مدت ۳ ثانیه، حالت LED عوض می‌شود و تا نگه داشتن دوباره‌ی ۳ ثانیه‌ای ثابت می‌ماند.
-
-## امکانات
-- چیدن قطعات و سیم‌کشی مرحله‌به‌مرحله در محیط سه‌بعدی
-- نمایش خط در حال اجرای کد، متغیرها و لاگ Serial
-- نمودار زمانی زنده‌ی سیگنال‌ها
-- پنل‌های قابل تغییر اندازه
-
-## اتصالات
-| قطعه | پایه |
-|---|---|
-| شستی | GPIO4 و GND |
-| LED پیشرفت (با مقاومت ۲۲۰ Ω) | GPIO18 و GND |
-| LED وضعیت قفل | GPIO2 (روی برد) |
-
-## اجرا
-فایل `index.html` را در مرورگر باز کنید (برای بارگذاری Three.js اینترنت لازم است).
+Live Demo : https://microprocessor-simulation-tw2.vercel.app/[https://microprocessor-simulation-tw2.vercel.app/]
