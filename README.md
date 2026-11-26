@@ -1,4 +1,3 @@
-# ESP32 Child Lock — شبیه‌ساز سه‌بعدی
-microprocessor-simulation-tw2-phase1-child-lock
+# TW2 — شبیه‌ساز سه‌بعدی
 
 Live Demo : https://microprocessor-simulation-tw2.vercel.app/
