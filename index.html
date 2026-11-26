@@ -1,0 +1,2219 @@
+<!doctype html>
+<html lang="fa" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ESP32 TW2 — انیمیشن سه‌بعدی پروژه</title>
+    <link rel="icon" href="fav-icon.svg" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: grid;
+        grid-template-columns: var(--cw, 390px) 1fr var(--sw, 330px);
+        grid-template-rows: 56px 1fr var(--lh, 230px);
+        grid-template-areas: "h h h" "code view steps" "log log log";
+        background: #0b1020;
+        color: #e8ecff;
+        font-family: Vazirmatn, Tahoma, sans-serif;
+        overflow: hidden;
+      }
+      body.p1 .only2,
+      body.p2 .only1 {
+        display: none;
+      }
+      header {
+        grid-area: h;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 18px;
+        background: #121a33;
+        border-bottom: 1px solid #243058;
+      }
+      header h1 {
+        font-size: 17px;
+        margin: 0;
+        font-family: Arial, sans-serif;
+        white-space: nowrap;
+      }
+      header span {
+        color: #9aa7d6;
+        font-size: 12.5px;
+      }
+      nav {
+        display: flex;
+        gap: 6px;
+      }
+      nav a {
+        color: #c9d3f5;
+        text-decoration: none;
+        font-size: 13px;
+        padding: 7px 12px;
+        border-radius: 9px;
+        background: #1b2550;
+        cursor: pointer;
+      }
+      body.p1 nav a[data-m="1"],
+      body.p2 nav a[data-m="2"] {
+        background: #ffc43c;
+        color: #1a1a1a;
+        font-weight: 700;
+      }
+      #codePanel {
+        grid-area: code;
+        background: #0e1427;
+        border-right: 1px solid #243058;
+        overflow: auto;
+        padding: 8px 0;
+        direction: ltr;
+        min-width: 0;
+      }
+      .ln {
+        display: flex;
+        font:
+          12.5px/1.55 Consolas,
+          Menlo,
+          monospace;
+        white-space: pre;
+        padding: 0 8px;
+        border-left: 3px solid transparent;
+        color: #c9d3f5;
+      }
+      .ln i {
+        width: 30px;
+        flex: none;
+        color: #4b5780;
+        font-style: normal;
+        user-select: none;
+      }
+      .ln.on {
+        background: rgba(255, 196, 60, 0.18);
+        border-left-color: #ffc43c;
+      }
+      .ln .k {
+        color: #c792ea;
+      }
+      .ln .n {
+        color: #f78c6c;
+      }
+      .ln .s {
+        color: #c3e88d;
+      }
+      #view {
+        grid-area: view;
+        position: relative;
+        min-width: 0;
+      }
+      #view canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #hud {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        display: flex;
+        gap: 8px;
+        flex-direction: column;
+        pointer-events: none;
+      }
+      .chip {
+        background: rgba(18, 26, 51, 0.85);
+        border: 1px solid #2c3a6e;
+        border-radius: 10px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+      #hint {
+        position: absolute;
+        bottom: 48px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        color: #8a97c7;
+        font-size: 12px;
+        pointer-events: none;
+      }
+      #caption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        min-height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 14px;
+        background: rgba(14, 20, 39, 0.92);
+        border-top: 1px solid #243058;
+        font-size: 14px;
+        color: #ffd27a;
+        direction: rtl;
+        text-align: center;
+      }
+      #steps {
+        grid-area: steps;
+        background: #0e1427;
+        border-left: 1px solid #243058;
+        overflow: auto;
+        padding: 12px;
+        direction: rtl;
+        min-width: 0;
+      }
+      #steps h2 {
+        font-size: 14px;
+        margin: 6px 0;
+        color: #9fb0ff;
+      }
+      .step {
+        display: flex;
+        gap: 8px;
+        padding: 7px 8px;
+        border-radius: 8px;
+        font-size: 13px;
+        color: #8a97c7;
+        border: 1px solid transparent;
+      }
+      .step b {
+        display: inline-block;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #1b2550;
+        text-align: center;
+        line-height: 22px;
+        font-size: 12px;
+        flex: none;
+      }
+      .step.cur {
+        background: #17214a;
+        border-color: #3a4c99;
+        color: #fff;
+      }
+      .step.done {
+        color: #7bd88f;
+      }
+      .step.done b {
+        background: #1f5a34;
+      }
+      .step small {
+        display: block;
+        color: #7f8cbc;
+        font-size: 11.5px;
+        margin-top: 2px;
+      }
+      button {
+        font-family: inherit;
+        background: #2c3a8c;
+        color: #fff;
+        border: 0;
+        border-radius: 9px;
+        padding: 9px 12px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #3a4cc0;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      button.alt {
+        background: #222c58;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 8px 0;
+      }
+      #hold,
+      #push {
+        width: 100%;
+        padding: 14px;
+        font-size: 15px;
+        background: #b8402b;
+        user-select: none;
+        touch-action: none;
+      }
+      #hold.down,
+      #push.down {
+        background: #e5532f;
+      }
+      .bar {
+        height: 10px;
+        background: #1b2550;
+        border-radius: 6px;
+        overflow: hidden;
+        margin: 6px 0;
+      }
+      .bar div {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, #ffc43c, #ff6a3d);
+      }
+      table.v {
+        width: 100%;
+        font:
+          12px Consolas,
+          monospace;
+        direction: ltr;
+        border-collapse: collapse;
+      }
+      table.v td {
+        padding: 2px 4px;
+        border-bottom: 1px solid #1b2550;
+      }
+      table.v td:last-child {
+        text-align: right;
+        color: #ffc43c;
+      }
+      .pg {
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        padding: 7px 10px;
+        border: 1px solid #243058;
+        border-radius: 8px;
+        margin: 4px 0;
+        font-size: 13px;
+        overflow: hidden;
+        direction: ltr;
+        background: #101830;
+      }
+      .pg span,
+      .pg em {
+        position: relative;
+        z-index: 1;
+        font-style: normal;
+      }
+      .pg em {
+        color: #8a97c7;
+      }
+      .pg i {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0;
+        background: rgba(123, 216, 143, 0.28);
+      }
+      .pg.sel {
+        border-color: #ffc43c;
+        background: #17214a;
+      }
+      #logWrap {
+        grid-area: log;
+        display: flex;
+        background: #080c1a;
+        border-top: 1px solid #243058;
+        min-height: 0;
+        min-width: 0;
+      }
+      #log {
+        flex: 1;
+        min-width: 0;
+        overflow: auto;
+        padding: 8px 12px;
+        font:
+          12.5px/1.6 Consolas,
+          Menlo,
+          monospace;
+      }
+      #log div {
+        white-space: pre-wrap;
+      }
+      #diagBox {
+        width: var(--dw, min(640px, 50%));
+        flex: none;
+        border-left: 1px solid #243058;
+        position: relative;
+      }
+      #diag {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .serial {
+        color: #7bd88f;
+      }
+      .sys {
+        color: #9fb0ff;
+      }
+      .dim {
+        color: #5c6890;
+      }
+      .warn {
+        color: #ffb454;
+      }
+      label {
+        font-size: 12px;
+        color: #9aa7d6;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin: 4px 0;
+      }
+      .rs {
+        position: fixed;
+        z-index: 20;
+        background: transparent;
+        transition: background 0.15s;
+      }
+      .rs:hover,
+      .rs.act {
+        background: rgba(255, 196, 60, 0.55);
+      }
+      .rsv {
+        width: 6px;
+        cursor: col-resize;
+      }
+      .rsh {
+        height: 6px;
+        cursor: row-resize;
+      }
+      @media (max-width: 1000px) {
+        body {
+          grid-template-columns: 1fr;
+          grid-template-rows: 56px 300px 360px auto 440px;
+          grid-template-areas: "h" "view" "code" "steps" "log";
+          overflow: auto;
+          height: auto;
+        }
+        #logWrap {
+          flex-direction: column;
+        }
+        #diagBox {
+          width: 100%;
+          height: 240px;
+          border-left: 0;
+          border-top: 1px solid #243058;
+        }
+        .rs {
+          display: none;
+        }
+        header span {
+          display: none;
+        }
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header dir="rtl"
+      ><h1 id="title"></h1><span id="subtitle"></span>
+      <nav
+        ><a data-m="1" href="#p1">بخش ۱ — قفل کودک</a
+        ><a data-m="2" href="#p2">بخش ۲ — انتخابگر برنامه</a></nav
+      ></header
+    >
+    <div id="codePanel"></div>
+    <div id="view">
+      <div id="hud"
+        ><div class="chip" id="lockChip">🔓 UNLOCKED</div
+        ><div class="chip" id="pinChip"></div
+      ></div>
+      <div id="hint"></div>
+      <div id="caption">برای شروع، مراحل ساخت را انجام دهید.</div>
+    </div>
+    <aside id="steps">
+      <h2>مراحل ساخت <span id="stepCount">0/8</span></h2>
+      <div id="stepList"></div>
+      <div class="row"
+        ><button id="next">مرحله بعد</button
+        ><button id="auto" class="alt">ساخت خودکار</button
+        ><button id="reset" class="alt">شروع دوباره</button></div
+      >
+
+      <div class="only1">
+        <h2>آزمایش — قفل کودک</h2>
+        <button id="hold" disabled>🔘 نگه داشتن دکمه (Hold)</button>
+        <div class="bar"><div id="prog"></div></div>
+      </div>
+
+      <div class="only2">
+        <h2>آزمایش — انتخابگر برنامه ماشین لباسشویی</h2>
+        <div class="row"
+          ><button id="ccw" disabled>↺ چرخش چپ (←)</button
+          ><button id="cw" disabled>↻ چرخش راست (→)</button></div
+        >
+        <button id="push" disabled>⏯ فشردن دکمه انکودر (Enter)</button>
+        <label
+          ><input type="checkbox" id="lockChk" /> قفل کودک فعال (حالت ذخیره‌شده
+          از بخش ۱)</label
+        >
+        <div id="progList"></div>
+      </div>
+
+      <div
+        id="stage"
+        style="
+          font-size: 13px;
+          color: #ffd27a;
+          min-height: 20px;
+          margin-top: 8px;
+        "
+        >ابتدا مراحل ساخت را کامل کنید.</div
+      >
+      <table class="v" id="vars"></table>
+      <div class="row"
+        ><button id="power" class="alt" disabled>⚡ قطع و وصل برق</button
+        ><button id="wipe" class="alt only1" disabled
+          >🗑 پاک کردن Flash</button
+        ></div
+      >
+      <label
+        ><input type="checkbox" id="bounceChk" checked /> شبیه‌سازی نوسان تماس
+        (bounce)</label
+      >
+    </aside>
+    <div id="logWrap"
+      ><div id="log"></div><div id="diagBox"><canvas id="diag"></canvas></div
+    ></div>
+    <div class="rs rsv" id="rsL"></div>
+    <div class="rs rsv" id="rsR"></div>
+    <div class="rs rsh" id="rsB"></div>
+    <div class="rs rsv" id="rsD"></div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+      const MODE = location.hash === "#p2" ? 2 : 1;
+      document.body.classList.add("p" + MODE);
+      document.getElementById("title").textContent =
+        MODE === 1
+          ? "ESP32 Child Lock Controller"
+          : "ESP32 Washing Machine Program Selector";
+      document.getElementById("subtitle").textContent =
+        MODE === 1
+          ? "پروژه ریزپردازنده · دکتر پورمند · TW2 بخش ۱ — قفل کودک"
+          : "پروژه ریزپردازنده · دکتر پورمند · TW2 بخش ۲ — انتخابگر برنامه";
+      document.getElementById("hint").textContent =
+        MODE === 1
+          ? "ماوس: چرخش · اسکرول: زوم · راست‌کلیک: جابجایی · روی شستی کلیک و نگه دارید یا کلید Space"
+          : "ماوس: چرخش دوربین · کلیک روی دسته‌ی انکودر: فشردن دکمه · کلیدهای ← → : چرخش · Enter: فشردن دکمه";
+      document.querySelectorAll("nav a").forEach((a) =>
+        a.addEventListener("click", () => {
+          setTimeout(() => location.reload(), 0);
+        }),
+      );
+
+      /* ================= کدهای برنامه (بدون کامنت) ================= */
+      const CODE1 = `#include <Preferences.h>
+
+const int BTN_PIN = 4;
+const int LOCK_LED = 2;
+const int PROGRESS_LED = 18;
+
+const unsigned long HOLD_TIME = 3000;
+const unsigned long DEBOUNCE = 30;
+
+Preferences prefs;
+
+bool lockState = false;
+bool stableBtn = false;
+bool lastRawBtn = false;
+unsigned long lastBounce = 0;
+unsigned long pressStart = 0;
+bool toggledThisPress = false;
+unsigned long lastBlink = 0;
+bool progressLedOn = false;
+
+void confirmBlink() {
+  for (int i = 0; i < 2; i++) {
+    digitalWrite(PROGRESS_LED, HIGH); delay(100);
+    digitalWrite(PROGRESS_LED, LOW); delay(100);
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  pinMode(LOCK_LED, OUTPUT);
+  pinMode(PROGRESS_LED, OUTPUT);
+
+  prefs.begin("washer", false);
+  lockState = prefs.getBool("lock", false);
+  digitalWrite(LOCK_LED, lockState);
+
+  Serial.println("Child Lock ready.");
+  Serial.println(lockState ? "State: LOCKED" : "State: UNLOCKED");
+}
+
+void loop() {
+  bool raw = (digitalRead(BTN_PIN) == LOW);
+  if (raw != lastRawBtn) lastBounce = millis();
+  lastRawBtn = raw;
+
+  if (millis() - lastBounce > DEBOUNCE && raw != stableBtn) {
+    stableBtn = raw;
+    if (stableBtn) {
+      pressStart = millis();
+      toggledThisPress = false;
+    } else {
+      digitalWrite(PROGRESS_LED, LOW);
+    }
+  }
+
+  if (stableBtn && !toggledThisPress) {
+    unsigned long held = millis() - pressStart;
+
+    unsigned long interval = map(constrain(held, 0, HOLD_TIME), 0, HOLD_TIME, 400, 60);
+    if (millis() - lastBlink >= interval) {
+      lastBlink = millis();
+      progressLedOn = !progressLedOn;
+      digitalWrite(PROGRESS_LED, progressLedOn);
+    }
+
+    if (held >= HOLD_TIME) {
+      lockState = !lockState;
+      digitalWrite(LOCK_LED, lockState);
+      prefs.putBool("lock", lockState);
+      toggledThisPress = true;
+
+      digitalWrite(PROGRESS_LED, LOW);
+      confirmBlink();
+      Serial.println(lockState ? "Child Lock: ON (LOCKED)" : "Child Lock: OFF (UNLOCKED)");
+    }
+  }
+}`;
+
+      const CODE2 = `#include <Preferences.h>
+
+const int CLK_PIN = 32;
+const int DT_PIN = 33;
+const int SW_PIN = 25;
+const int RUN_LED = 18;
+
+struct Program {
+  const char* name;
+  int seconds;
+};
+
+Program programs[] = {
+  {"Cotton", 20},
+  {"Quick", 8},
+  {"Delicate", 15},
+  {"Wool", 15},
+  {"Rinse", 6},
+  {"Spin", 10}
+};
+const int PROG_COUNT = sizeof(programs) / sizeof(programs[0]);
+
+int selected = 0;
+bool running = false;
+unsigned long runStart = 0;
+unsigned long lastPrint = 0;
+
+const int8_t ENC_TABLE[16] = {0,-1,1,0, 1,0,0,-1, -1,0,0,1, 0,1,-1,0};
+uint8_t oldAB = 0;
+int8_t encSum = 0;
+
+bool lastBtn = HIGH;
+unsigned long lastBtnTime = 0;
+
+Preferences prefs;
+
+bool isLocked() {
+  return prefs.getBool("lock", false);
+}
+
+void printSelected() {
+  Serial.printf("Program %d/%d: %s (%d s)\\n",
+    selected + 1, PROG_COUNT,
+    programs[selected].name, programs[selected].seconds);
+}
+
+void startProgram() {
+  running = true;
+  runStart = millis();
+  lastPrint = 0;
+  digitalWrite(RUN_LED, HIGH);
+  Serial.printf(">>> START: %s\\n", programs[selected].name);
+}
+
+void stopProgram(bool finished) {
+  running = false;
+  digitalWrite(RUN_LED, LOW);
+  Serial.println(finished ? ">>> DONE!" : ">>> STOPPED");
+  printSelected();
+}
+
+void showProgress() {
+  unsigned long elapsed = (millis() - runStart) / 1000;
+  int total = programs[selected].seconds;
+  int filled = map(constrain(elapsed, 0, total), 0, total, 0, 10);
+
+  Serial.print("[");
+  for (int i = 0; i < 10; i++) Serial.print(i < filled ? '#' : '-');
+  Serial.printf("] %lu/%d s\\n", elapsed, total);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(CLK_PIN, INPUT_PULLUP);
+  pinMode(DT_PIN, INPUT_PULLUP);
+  pinMode(SW_PIN, INPUT_PULLUP);
+  pinMode(RUN_LED, OUTPUT);
+
+  prefs.begin("washer", true);
+
+  oldAB = (digitalRead(CLK_PIN) << 1) | digitalRead(DT_PIN);
+  Serial.println("Washing machine ready. Turn the knob!");
+  printSelected();
+}
+
+void loop() {
+  uint8_t newAB = (digitalRead(CLK_PIN) << 1) | digitalRead(DT_PIN);
+  if (newAB != (oldAB & 0x03)) {
+    oldAB = ((oldAB << 2) | newAB) & 0x0F;
+    encSum += ENC_TABLE[oldAB];
+
+    if (encSum >= 4 || encSum <= -4) {
+      int dir = (encSum > 0) ? 1 : -1;
+      encSum = 0;
+
+      if (isLocked()) {
+        Serial.println("Child lock is ON - knob ignored");
+      } else if (running) {
+        Serial.println("Machine is running - knob ignored");
+      } else {
+        selected = (selected + dir + PROG_COUNT) % PROG_COUNT;
+        printSelected();
+      }
+    }
+  }
+
+  bool btn = digitalRead(SW_PIN);
+  if (btn != lastBtn && millis() - lastBtnTime > 40) {
+    lastBtnTime = millis();
+    lastBtn = btn;
+    if (btn == LOW) {
+      if (isLocked()) {
+        Serial.println("Child lock is ON - button ignored");
+      } else if (running) {
+        stopProgram(false);
+      } else {
+        startProgram();
+      }
+    }
+  }
+
+  if (running) {
+    if (millis() - lastPrint >= 1000) {
+      lastPrint = millis();
+      showProgress();
+    }
+    if (millis() - runStart >= (unsigned long)programs[selected].seconds * 1000) {
+      stopProgram(true);
+    }
+  }
+}`;
+
+      const CODE = MODE === 1 ? CODE1 : CODE2;
+      const lines = CODE.split("\n");
+      const find = (s, from = 0) => {
+        for (let i = from; i < lines.length; i++)
+          if (lines[i].includes(s)) return i;
+        return -1;
+      };
+      const findT = (s) => lines.findIndex((l) => l.trim() === s);
+      const iLoop = find("void loop()");
+      let R;
+      if (MODE === 1) {
+        const iRel = find("} else {", iLoop),
+          iHold = find("if (held >= HOLD_TIME)", iLoop);
+        R = {
+          setup: [
+            find("void setup()"),
+            find('Serial.println(lockState ? "State: LOCKED"'),
+          ],
+          confirmFn: [find("void confirmBlink()"), find("void setup()") - 2],
+          debounce: [
+            find("bool raw =", iLoop),
+            find("lastRawBtn = raw;", iLoop),
+          ],
+          pressed: [
+            find("if (stableBtn) {", iLoop),
+            find("toggledThisPress = false;", iLoop),
+          ],
+          released: [iRel, find("digitalWrite(PROGRESS_LED, LOW);", iRel)],
+          blink: [
+            find("unsigned long held", iLoop),
+            find("digitalWrite(PROGRESS_LED, progressLedOn);", iLoop),
+          ],
+          toggle: [iHold, find("digitalWrite(LOCK_LED, lockState);", iHold)],
+          save: [
+            find("prefs.putBool", iLoop),
+            find("toggledThisPress = true;", iLoop),
+          ],
+          confirmCall: [
+            find("confirmBlink();", iLoop),
+            find("confirmBlink();", iLoop),
+          ],
+          print: [
+            find('Serial.println(lockState ? "Child Lock: ON', iLoop),
+            find('Serial.println(lockState ? "Child Lock: ON', iLoop),
+          ],
+        };
+      } else {
+        const iSetup = find("void setup()"),
+          iBtn = find("if (btn == LOW)", iLoop),
+          iRun = findT("if (running) {");
+        const iSt = find("void startProgram()"),
+          iSp = find("void stopProgram"),
+          iSh = find("void showProgress()"),
+          iPr = find("void printSelected()");
+        R = {
+          setup: [iSetup, find("printSelected();", iSetup)],
+          read: [find("uint8_t newAB", iLoop), find("uint8_t newAB", iLoop)],
+          enc: [
+            find("if (newAB != (oldAB", iLoop),
+            find("encSum += ENC_TABLE", iLoop),
+          ],
+          detent: [find("if (encSum >= 4", iLoop), find("encSum = 0;", iLoop)],
+          select: [
+            find("if (isLocked())", iLoop),
+            find(
+              "printSelected();",
+              find("selected = (selected + dir", iLoop),
+            ) + 1,
+          ],
+          btnRead: [
+            find("bool btn = digitalRead", iLoop),
+            find("lastBtn = btn;", iLoop),
+          ],
+          btnAct: [iBtn, find("startProgram();", iBtn) + 1],
+          progress: [iRun, find("stopProgram(true);", iRun) + 1],
+          startFn: [iSt, iSt + 6],
+          stopFn: [iSp, iSp + 5],
+          showFn: [iSh, iSetup - 2],
+          printFn: [iPr, iPr + 4],
+        };
+      }
+      const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      function hl(line) {
+        return esc(line)
+          .replace(/"[^"]*"/g, (m) => `<span class="s">${m}</span>`)
+          .replace(
+            /\b(void|bool|int|const|unsigned|long|if|for|else|true|false|struct|char|uint8_t|int8_t)\b/g,
+            '<span class="k">$1</span>',
+          )
+          .replace(/(?<![\w"#])(\d+)(?![\w"])/g, '<span class="n">$1</span>');
+      }
+      const codePanel = document.getElementById("codePanel");
+      codePanel.innerHTML = lines
+        .map(
+          (l, i) =>
+            `<div class="ln" id="L${i}"><i>${i + 1}</i><span>${hl(l)}</span></div>`,
+        )
+        .join("");
+      const sticky = {};
+      let lastActive = "";
+      const hi = (k, ms) => {
+        sticky[k] = performance.now() + ms;
+      };
+      function paintCode() {
+        const t = performance.now();
+        const on = new Set();
+        for (const k in sticky)
+          if (sticky[k] > t && R[k]) {
+            const [a, b] = R[k];
+            for (let i = a; i <= b; i++) on.add(i);
+          }
+        const key = [...on].join(",");
+        if (key === lastActive) return;
+        lastActive = key;
+        lines.forEach((_, i) =>
+          document.getElementById("L" + i).classList.toggle("on", on.has(i)),
+        );
+        if (on.size) {
+          const first = Math.min(...on),
+            el = document.getElementById("L" + first);
+          codePanel.scrollTop = Math.max(
+            0,
+            el.offsetTop - codePanel.clientHeight / 3,
+          );
+        }
+      }
+
+      /* ================= لاگ ================= */
+      const logEl = document.getElementById("log");
+      const bootRef = { t: performance.now(), on: false };
+      const millis = () => Math.floor(performance.now() - bootRef.t);
+      function log(msg, cls = "sys") {
+        const d = document.createElement("div");
+        d.className = cls;
+        const ts = bootRef.on
+          ? (millis() / 1000).toFixed(3).padStart(8) + "s"
+          : "    ---  ";
+        d.textContent = `[${ts}] ${msg}`;
+        logEl.appendChild(d);
+        while (logEl.children.length > 300) logEl.firstChild.remove();
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      /* ================= صحنه سه‌بعدی ================= */
+      const view = document.getElementById("view");
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      view.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1020);
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+      camera.position.set(0.5, 8.5, 8);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 0, 0);
+      controls.enableDamping = true;
+      scene.add(new THREE.HemisphereLight(0xbfd0ff, 0x1a2040, 0.9));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+      sun.position.set(4, 10, 6);
+      sun.castShadow = true;
+      sun.shadow.camera.left = -8;
+      sun.shadow.camera.right = 8;
+      sun.shadow.camera.top = 8;
+      sun.shadow.camera.bottom = -8;
+      scene.add(sun);
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(60, 60),
+        new THREE.MeshStandardMaterial({ color: 0x101830 }),
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.01;
+      floor.receiveShadow = true;
+      scene.add(floor);
+      scene.add(new THREE.GridHelper(40, 80, 0x24305c, 0x1a2347));
+
+      const M = (c, o = {}) =>
+        new THREE.MeshStandardMaterial({
+          color: c,
+          roughness: 0.6,
+          metalness: 0,
+          ...o,
+        });
+      function box(w, h, d, c, x, y, z, o) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c, o));
+        m.position.set(x, y, z);
+        return m;
+      }
+      function cyl(r, h, c, x, y, z, o, seg = 24) {
+        const m = new THREE.Mesh(
+          new THREE.CylinderGeometry(r, r, h, seg),
+          M(c, o),
+        );
+        m.position.set(x, y, z);
+        return m;
+      }
+      function label(text, w = 1.6, color = "#fff") {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 64;
+        const g = c.getContext("2d");
+        g.fillStyle = "rgba(10,14,30,.8)";
+        g.fillRect(0, 0, 256, 64);
+        g.fillStyle = color;
+        g.font = "bold 30px Arial";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(text, 128, 33);
+        const s = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: new THREE.CanvasTexture(c),
+            depthTest: false,
+            transparent: true,
+          }),
+        );
+        s.scale.set(w, w / 4, 1);
+        s.renderOrder = 10;
+        return s;
+      }
+      const grp = (x, y, z) => {
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+        g.userData.y0 = y;
+        g.visible = false;
+        scene.add(g);
+        return g;
+      };
+
+      const PINS =
+        MODE === 1
+          ? [
+              [-1, "GPIO4", "#b9b0ff"],
+              [0, "GPIO18", "#ff9a78"],
+              [1, "GND", "#cfcfcf"],
+            ]
+          : [
+              [-1.5, "GPIO32", "#b9b0ff"],
+              [-1.1, "GPIO33", "#7fe0b5"],
+              [-0.7, "GPIO25", "#f0b060"],
+              [-0.3, "3V3", "#ff8a8a"],
+              [0.1, "GND", "#cfcfcf"],
+              [0.8, "GPIO18", "#ff9a78"],
+              [1.3, "GND", "#cfcfcf"],
+            ];
+
+      const esp = grp(-4, 0.1, 0);
+      esp.add(box(2.2, 0.1, 3.6, 0x1d2b6b, 0, 0, 0));
+      esp.add(
+        box(1.0, 0.14, 1.2, 0xbfc5d2, 0, 0.1, -0.7, {
+          metalness: 0.8,
+          roughness: 0.3,
+        }),
+      );
+      esp.add(box(1.2, 0.06, 0.5, 0x111111, 0, 0.06, -1.55));
+      esp.add(box(0.5, 0.16, 0.5, 0xaab0bf, 0, 0.12, 1.75, { metalness: 0.8 }));
+      for (let z = -1.6; z <= 1.61; z += 0.2) {
+        esp.add(box(0.1, 0.1, 0.1, 0x151515, 1.0, 0.08, z));
+        esp.add(box(0.1, 0.1, 0.1, 0x151515, -1.05, 0.08, z));
+      }
+      PINS.forEach(([z, name, col]) => {
+        esp.add(box(0.13, 0.12, 0.13, 0xe6c35c, 1.0, 0.09, z));
+        const l = label(name, 1.2, col);
+        l.position.set(0.1, 0.5, z);
+        esp.add(l);
+      });
+      const onboard = box(0.18, 0.08, 0.18, 0x3b6bff, -0.8, 0.08, -1.3);
+      onboard.material = M(0x1b2a66, { emissive: 0x000000 });
+      esp.add(onboard);
+      if (MODE === 1) {
+        const l4 = label("GPIO2 = LED", 1.5, "#8fb0ff");
+        l4.position.set(-0.6, 0.5, -1.75);
+        esp.add(l4);
+      }
+      const l5 = label("ESP32 DevKit", 1.8, "#fff");
+      l5.position.set(0, 0.6, 2.1);
+      esp.add(l5);
+
+      const bb = grp(1.8, 0.1, 0);
+      bb.add(box(5.4, 0.2, 3.4, 0xe8e2d0, 0, 0, 0));
+      const holes = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.07, 0.02, 0.07),
+        M(0x3a3a3a),
+        400,
+      );
+      let hn = 0;
+      const dm = new THREE.Object3D();
+      for (let x = -2.5; x <= 2.5; x += 0.25)
+        for (let z = -1.5; z <= 1.5; z += 0.25) {
+          if (hn >= 400) break;
+          dm.position.set(x, 0.11, z);
+          dm.updateMatrix();
+          holes.setMatrixAt(hn++, dm.matrix);
+        }
+      holes.count = hn;
+      bb.add(holes);
+      bb.add(
+        box(0.25, 0.06, 2.8, 0x8a8f99, 2.3, 0.13, 0, {
+          metalness: 0.8,
+          roughness: 0.3,
+        }),
+      );
+      const lb = label("GND bus", 1.3, "#d0d6e6");
+      lb.position.set(2.3, 0.7, 1.8);
+      bb.add(lb);
+
+      const zc = MODE === 1 ? 0 : 0.8;
+      const res = grp(0, 0.2, zc);
+      const rb = cyl(0.12, 0.7, 0xd9c08a, 0, 0.2, 0, {}, 16);
+      rb.rotation.z = Math.PI / 2;
+      res.add(rb);
+      [
+        [-0.22, 0xd22b2b],
+        [-0.12, 0xd22b2b],
+        [-0.02, 0x6b3a12],
+        [0.2, 0xd4af37],
+      ].forEach(([x, c]) => {
+        const b = cyl(0.125, 0.05, c, x, 0.2, 0, {}, 16);
+        b.rotation.z = Math.PI / 2;
+        res.add(b);
+      });
+      res.add(cyl(0.02, 0.5, 0xcfcfcf, -0.6, 0.1, 0));
+      res.add(cyl(0.02, 0.5, 0xcfcfcf, 0.6, 0.1, 0));
+      const lr = label("220 Ω", 1.0, "#ffd27a");
+      lr.position.set(0, 0.9, 0);
+      res.add(lr);
+
+      const led = grp(2.2, 0.2, zc);
+      const ledMat = M(0x701818, {
+        emissive: 0x000000,
+        transparent: true,
+        opacity: 0.9,
+      });
+      led.add(cyl(0.3, 0.06, 0x8a1c1c, 0, 0.03, 0));
+      const ledBody = cyl(0.22, 0.35, 0x701818, 0, 0.22, 0);
+      ledBody.material = ledMat;
+      led.add(ledBody);
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        ledMat,
+      );
+      dome.position.y = 0.4;
+      led.add(dome);
+      led.add(cyl(0.02, 0.3, 0xcfcfcf, -0.3, 0.1, 0));
+      led.add(cyl(0.02, 0.3, 0xcfcfcf, 0.3, 0.1, 0));
+      const ledLight = new THREE.PointLight(0xff3030, 0, 4);
+      ledLight.position.set(0, 0.7, 0);
+      led.add(ledLight);
+      const ll = label(
+        MODE === 1 ? "LED (GPIO18)" : "RUN LED (GPIO18)",
+        1.7,
+        "#ff9a9a",
+      );
+      ll.position.set(0, 1.1, 0);
+      led.add(ll);
+
+      let btn = null,
+        encG = null,
+        knob = null;
+      if (MODE === 1) {
+        btn = grp(0.2, 0.2, -1);
+        btn.add(box(0.9, 0.22, 0.9, 0x1b1b1b, 0, 0.11, 0));
+        const cap = cyl(0.3, 0.18, 0xd8d8d8, 0, 0.3, 0, {
+          metalness: 0.4,
+          roughness: 0.3,
+        });
+        btn.add(cap);
+        btn.userData.cap = cap;
+        btn.add(box(0.08, 0.2, 0.12, 0xc9c9c9, -0.45, 0.1, 0));
+        btn.add(box(0.08, 0.2, 0.12, 0xc9c9c9, 0.45, 0.1, 0));
+        const lbt = label("Button", 1.1, "#fff");
+        lbt.position.set(0, 1.1, 0);
+        btn.add(lbt);
+      } else {
+        encG = grp(1.6, 0.2, -0.7);
+        encG.add(box(1.6, 0.1, 2.2, 0x1a6b3a, 0, 0.05, 0));
+        [-0.8, -0.4, 0, 0.4, 0.8].forEach((z, i) => {
+          encG.add(box(0.14, 0.05, 0.2, 0xe6c35c, -0.72, 0.12, z));
+          const t = label(["CLK", "DT", "SW", "+", "GND"][i], 0.7, "#e8fff0");
+          t.position.set(-0.3, 0.45, z);
+          encG.add(t);
+        });
+        encG.add(
+          box(0.7, 0.4, 0.7, 0xb8bcc6, 0.15, 0.3, 0, {
+            metalness: 0.8,
+            roughness: 0.35,
+          }),
+        );
+        knob = new THREE.Group();
+        knob.position.set(0.15, 0.5, 0);
+        encG.add(knob);
+        knob.add(cyl(0.4, 0.45, 0x1d1d22, 0, 0.22, 0, { roughness: 0.5 }, 32));
+        knob.add(cyl(0.42, 0.05, 0x3a3a44, 0, 0.45, 0, {}, 32));
+        knob.add(box(0.07, 0.04, 0.3, 0xffffff, 0, 0.48, 0.2));
+        const le = label("KY-040 Encoder", 1.7, "#fff");
+        le.position.set(0.15, 1.5, 0);
+        encG.add(le);
+      }
+
+      function wire(a, b, h, color) {
+        const A = new THREE.Vector3(...a),
+          B = new THREE.Vector3(...b),
+          mid = A.clone().add(B).multiplyScalar(0.5);
+        const pts = [
+          A,
+          A.clone().add(new THREE.Vector3(0, h, 0)),
+          mid.clone().add(new THREE.Vector3(0, h + 0.15, 0)),
+          B.clone().add(new THREE.Vector3(0, h, 0)),
+          B,
+        ];
+        const g = new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3(pts),
+          48,
+          0.05,
+          8,
+        );
+        const m = new THREE.Mesh(g, M(color, { roughness: 0.4 }));
+        m.visible = false;
+        m.userData.full = g.index.count;
+        g.setDrawRange(0, 0);
+        scene.add(m);
+        return m;
+      }
+      const GB = 4.1;
+      const w =
+        MODE === 1
+          ? {
+              g4: wire([-2.9, 0.22, -1], [-0.25, 0.3, -1], 0.9, 0x8a7bff),
+              btnGnd: wire([0.65, 0.3, -1], [GB, 0.3, -1.1], 0.7, 0xbdbdbd),
+              g18: wire([-2.9, 0.22, 0], [-0.6, 0.3, 0], 0.7, 0xff6a3d),
+              resLed: wire([0.6, 0.3, 0], [1.9, 0.3, 0], 0.5, 0xff6a3d),
+              ledGnd: wire([2.5, 0.3, 0], [GB, 0.3, 0], 0.6, 0xbdbdbd),
+              espGnd: wire([-2.9, 0.22, 1], [GB, 0.3, 1.1], 1.0, 0x8a8a8a),
+            }
+          : {
+              clk: wire([-2.9, 0.22, -1.5], [0.88, 0.3, -1.5], 0.35, 0x8a7bff),
+              dt: wire([-2.9, 0.22, -1.1], [0.88, 0.3, -1.1], 0.35, 0x2fbf8a),
+              sw: wire([-2.9, 0.22, -0.7], [0.88, 0.3, -0.7], 0.35, 0xd08a2f),
+              v33: wire([-2.9, 0.22, -0.3], [0.88, 0.3, -0.3], 0.35, 0xe04848),
+              gnd: wire([-2.9, 0.22, 0.1], [0.88, 0.3, 0.1], 0.35, 0x9a9a9a),
+              g18: wire([-2.9, 0.22, 0.8], [-0.6, 0.3, 0.8], 0.5, 0xff6a3d),
+              resLed: wire([0.6, 0.3, 0.8], [1.9, 0.3, 0.8], 0.5, 0xff6a3d),
+              ledGnd: wire([2.5, 0.3, 0.8], [GB, 0.3, 0.8], 0.6, 0xbdbdbd),
+              gnd2: wire([-2.9, 0.22, 1.3], [GB, 0.3, 1.3], 0.9, 0x8a8a8a),
+            };
+      scene.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+
+      /* ================= انیمیشن و مراحل ساخت ================= */
+      const anims = [];
+      const ease = (t) => 1 - Math.pow(1 - t, 3);
+      function appear(g) {
+        g.visible = true;
+        anims.push({
+          t0: performance.now(),
+          d: 700,
+          f: (e) => {
+            g.position.y = g.userData.y0 + (1 - ease(e)) * 2.5;
+          },
+        });
+      }
+      function draw(m) {
+        m.visible = true;
+        anims.push({
+          t0: performance.now(),
+          d: 900,
+          f: (e) => {
+            m.geometry.setDrawRange(
+              0,
+              Math.floor((m.userData.full * ease(e)) / 3) * 3,
+            );
+          },
+        });
+      }
+
+      const STEPS =
+        MODE === 1
+          ? [
+              [
+                "قرار دادن برد ESP32 DevKit",
+                "GPIO2 همان LED آبی روی برد است و سیم نمی‌خواهد.",
+                () => appear(esp),
+              ],
+              [
+                "قرار دادن برد‌بُرد (Breadboard)",
+                "محل نصب شستی، مقاومت و LED.",
+                () => appear(bb),
+              ],
+              [
+                "نصب شستی (Push Button)",
+                "با INPUT_PULLUP حالت فشرده = LOW.",
+                () => appear(btn),
+              ],
+              [
+                "نصب مقاومت ۲۲۰ اهم",
+                "جلوگیری از جریان زیاد LED.",
+                () => appear(res),
+              ],
+              [
+                "نصب LED پیشرفت (GPIO18)",
+                "پایه بلند (آند) به سمت مقاومت.",
+                () => appear(led),
+              ],
+              [
+                "سیم‌کشی GPIO4 ← شستی ← GND",
+                "یک سر شستی به GPIO4 و سر دیگر به باس GND.",
+                () => {
+                  draw(w.g4);
+                  draw(w.btnGnd);
+                },
+              ],
+              [
+                "سیم‌کشی GPIO18 ← مقاومت ← LED ← GND",
+                "مسیر LED پیشرفت.",
+                () => {
+                  draw(w.g18);
+                  draw(w.resLed);
+                  draw(w.ledGnd);
+                },
+              ],
+              [
+                "اتصال GND برد و روشن کردن برد",
+                "مدار کامل می‌شود و setup() اجرا می‌شود.",
+                () => {
+                  draw(w.espGnd);
+                  setTimeout(powerOn, 1000);
+                },
+              ],
+            ]
+          : [
+              [
+                "قرار دادن برد ESP32 DevKit",
+                "پایه‌های GPIO32، 33، 25، 18 و همچنین 3V3 و GND استفاده می‌شوند.",
+                () => appear(esp),
+              ],
+              [
+                "قرار دادن برد‌بُرد (Breadboard)",
+                "محل نصب انکودر، مقاومت و LED.",
+                () => appear(bb),
+              ],
+              [
+                "نصب انکودر KY-040",
+                "پنج پایه: CLK، DT، SW، + و GND؛ دسته‌ی چرخان همراه با دکمه‌ی فشاری.",
+                () => appear(encG),
+              ],
+              [
+                "نصب مقاومت ۲۲۰ اهم",
+                "محافظ LED نشانگر اجرا.",
+                () => appear(res),
+              ],
+              [
+                "نصب LED نشانگر اجرا (GPIO18)",
+                "هنگام اجرای برنامه روشن می‌شود.",
+                () => appear(led),
+              ],
+              [
+                "سیگنال‌ها: CLK ← GPIO32، DT ← GPIO33، SW ← GPIO25",
+                "هر سه ورودی با INPUT_PULLUP خوانده می‌شوند.",
+                () => {
+                  draw(w.clk);
+                  draw(w.dt);
+                  draw(w.sw);
+                },
+              ],
+              [
+                "تغذیه انکودر: + ← 3V3 و GND ← GND",
+                "برق ماژول انکودر.",
+                () => {
+                  draw(w.v33);
+                  draw(w.gnd);
+                },
+              ],
+              [
+                "مسیر LED: GPIO18 ← مقاومت ← LED ← GND و روشن کردن برد",
+                "مدار کامل می‌شود و setup() اجرا می‌شود.",
+                () => {
+                  draw(w.g18);
+                  draw(w.resLed);
+                  draw(w.ledGnd);
+                  draw(w.gnd2);
+                  setTimeout(powerOn, 1100);
+                },
+              ],
+            ];
+      let stepIdx = 0,
+        autoTimer = null;
+      const stepList = document.getElementById("stepList");
+      function renderSteps() {
+        stepList.innerHTML = STEPS.map(
+          (s, i) =>
+            `<div class="step ${i < stepIdx ? "done" : i === stepIdx ? "cur" : ""}"><b>${i < stepIdx ? "✓" : i + 1}</b><div>${s[0]}<small>${s[1]}</small></div></div>`,
+        ).join("");
+        document.getElementById("stepCount").textContent = `${stepIdx}/8`;
+        document.getElementById("next").disabled = stepIdx >= STEPS.length;
+      }
+      function nextStep() {
+        if (stepIdx >= STEPS.length) return;
+        STEPS[stepIdx][2]();
+        log(`ساخت — مرحله ${stepIdx + 1}: ${STEPS[stepIdx][0]}`);
+        stepIdx++;
+        renderSteps();
+      }
+      document.getElementById("next").onclick = nextStep;
+      document.getElementById("auto").onclick = () => {
+        clearInterval(autoTimer);
+        autoTimer = setInterval(() => {
+          if (stepIdx >= STEPS.length) clearInterval(autoTimer);
+          else nextStep();
+        }, 1000);
+      };
+      document.getElementById("reset").onclick = () => location.reload();
+
+      /* ================= حالت مشترک ================= */
+      const bounceChk = document.getElementById("bounceChk");
+      const flash = {
+        getBool: () => localStorage.getItem("tw2_child_lock") === "1",
+        putBool: (v) => localStorage.setItem("tw2_child_lock", v ? "1" : "0"),
+      };
+      const map = (x, a, b, c, d) =>
+        Math.trunc(((x - a) * (d - c)) / (b - a) + c);
+      const constrain = (x, a, b) => Math.min(b, Math.max(a, x));
+      let pin2 = 0,
+        pin18 = 0,
+        powered = false,
+        vm = null;
+      const events = [],
+        samples = [];
+      const evtTime = () =>
+        MODE === 2 ? bootRef.t + P2.ms : performance.now();
+
+      /* ================= بخش ۱: شبیه‌سازی قفل کودک ================= */
+      const HOLD = 3000,
+        DEB = 30;
+      const holdBtn = document.getElementById("hold");
+      let physical = false,
+        bounceUntil = 0,
+        blk = null;
+
+      function setPhysical(p) {
+        if (p === physical) return;
+        physical = p;
+        bounceUntil = performance.now() + (bounceChk.checked ? 28 : 0);
+        holdBtn.classList.toggle("down", p);
+        if (!powered) {
+          log("دکمه فشرده شد، اما برد هنوز روشن نیست.", "warn");
+          return;
+        }
+        log(
+          p
+            ? "شستی فشرده شد → GPIO4 = LOW"
+            : "شستی رها شد → GPIO4 = HIGH (pull-up)",
+          "dim",
+        );
+      }
+      const readPressed = () =>
+        bounceChk.checked && performance.now() < bounceUntil
+          ? Math.random() < 0.5
+          : physical;
+
+      function setup1() {
+        hi("setup", 1500);
+        vm = {
+          lock: flash.getBool(),
+          stable: false,
+          lastRaw: false,
+          lastBounce: 0,
+          pressStart: 0,
+          toggled: false,
+          lastBlink: 0,
+          progOn: false,
+          held: 0,
+        };
+        pin2 = vm.lock ? 1 : 0;
+        pin18 = 0;
+        blk = null;
+        samples.length = 0;
+        events.length = 0;
+        log("Child Lock ready.", "serial");
+        log(vm.lock ? "State: LOCKED" : "State: UNLOCKED", "serial");
+      }
+      function startConfirmBlink() {
+        blk = { t0: performance.now(), lock: vm.lock };
+      }
+      function blockStep() {
+        if (!blk) return false;
+        const e = performance.now() - blk.t0;
+        hi("confirmFn", 80);
+        hi("confirmCall", 80);
+        if (e >= 400) {
+          pin18 = 0;
+          const L = blk.lock;
+          blk = null;
+          hi("print", 700);
+          log(
+            L ? "Child Lock: ON (LOCKED)" : "Child Lock: OFF (UNLOCKED)",
+            "serial",
+          );
+          return false;
+        }
+        pin18 = e % 200 < 100 ? 1 : 0;
+        return true;
+      }
+      function loop1() {
+        if (blockStep()) return;
+        hi("debounce", 90);
+        const raw = readPressed();
+        if (raw !== vm.lastRaw) vm.lastBounce = millis();
+        vm.lastRaw = raw;
+        if (millis() - vm.lastBounce > DEB && raw !== vm.stable) {
+          vm.stable = raw;
+          if (vm.stable) {
+            vm.pressStart = millis();
+            vm.toggled = false;
+            vm.held = 0;
+            hi("pressed", 400);
+            log("دکمه پایدار شد: PRESSED (بعد از debounce)", "sys");
+          } else {
+            pin18 = 0;
+            hi("released", 400);
+            if (!vm.toggled)
+              log(
+                `رها شد پس از ${vm.held} ms (کمتر از ۳ ثانیه) → هیچ تغییری نمی‌کند`,
+                "warn",
+              );
+            else log("رها شد؛ حالا می‌توان دوباره ۳ ثانیه نگه داشت.", "sys");
+          }
+        }
+        if (vm.stable && !vm.toggled) {
+          const held = millis() - vm.pressStart;
+          vm.held = held;
+          hi("blink", 90);
+          const interval = map(constrain(held, 0, HOLD), 0, HOLD, 400, 60);
+          if (millis() - vm.lastBlink >= interval) {
+            vm.lastBlink = millis();
+            vm.progOn = !vm.progOn;
+            pin18 = vm.progOn ? 1 : 0;
+          }
+          if (held >= HOLD) {
+            vm.lock = !vm.lock;
+            pin2 = vm.lock ? 1 : 0;
+            hi("toggle", 900);
+            flash.putBool(vm.lock);
+            hi("save", 900);
+            log(
+              `۳ ثانیه کامل شد → lockState=${vm.lock} و در Flash ذخیره شد`,
+              "sys",
+            );
+            events.push({
+              t: performance.now(),
+              s: vm.lock ? "LOCKED" : "UNLOCKED",
+            });
+            vm.toggled = true;
+            pin18 = 0;
+            startConfirmBlink();
+          }
+        }
+      }
+      function sample1() {
+        if (!powered || !vm) return;
+        const t = performance.now();
+        const held = vm.stable && !vm.toggled ? millis() - vm.pressStart : 0;
+        samples.push({
+          t,
+          raw: vm.lastRaw ? 0 : 1,
+          st: vm.stable ? 0 : 1,
+          held: Math.min(held, HOLD) / HOLD,
+          p18: pin18,
+          p2: pin2,
+        });
+      }
+
+      /* ================= بخش ۲: شبیه‌سازی انتخابگر برنامه ================= */
+      const PROGS = [
+        { n: "Cotton", s: 20 },
+        { n: "Quick", s: 8 },
+        { n: "Delicate", s: 15 },
+        { n: "Wool", s: 15 },
+        { n: "Rinse", s: 6 },
+        { n: "Spin", s: 10 },
+      ];
+      const ENC = [0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0];
+      const SEQ = { 1: [1, 0, 2, 3], "-1": [2, 0, 1, 3] };
+      const PH = 40;
+      const P2 = { ms: 0 };
+      const enc = { queue: [], cur: null };
+      let physSw = false,
+        swBounceUntil = 0,
+        knobAngle = 0,
+        knobTarget = 0,
+        note = { text: "", until: 0 };
+      const say = (text) => {
+        note = { text, until: performance.now() + 2800 };
+      };
+
+      function encAB(v) {
+        if (!enc.cur && enc.queue.length)
+          enc.cur = { dir: enc.queue.shift(), t0: v };
+        if (enc.cur) {
+          const k = Math.floor((v - enc.cur.t0) / PH);
+          if (k >= 4) {
+            enc.cur = null;
+            return encAB(v);
+          }
+          enc.cur.k = k;
+          return SEQ[enc.cur.dir][k];
+        }
+        return 3;
+      }
+      const swAt = (v) =>
+        bounceChk.checked && v < swBounceUntil
+          ? Math.random() < 0.5
+            ? 0
+            : 1
+          : physSw
+            ? 0
+            : 1;
+      const pushBtn = document.getElementById("push");
+      function setSw(p) {
+        if (p === physSw) return;
+        physSw = p;
+        swBounceUntil = P2.ms + 20;
+        pushBtn.classList.toggle("down", p);
+        if (!powered) {
+          log("دکمه فشرده شد، اما برد هنوز روشن نیست.", "warn");
+          return;
+        }
+        log(
+          p
+            ? "دکمه انکودر فشرده شد → GPIO25 = LOW"
+            : "دکمه انکودر رها شد → GPIO25 = HIGH",
+          "dim",
+        );
+      }
+      function rotate(dir) {
+        if (!powered || MODE !== 2) return;
+        if (enc.queue.length >= 12) return;
+        enc.queue.push(dir);
+        knobTarget -= dir * ((Math.PI * 2) / 20);
+        log(
+          `دسته یک کلیک به ${dir > 0 ? "راست (CW)" : "چپ (CCW)"} چرخید`,
+          "dim",
+        );
+      }
+      function printSelected() {
+        log(
+          `Program ${vm.sel + 1}/${PROGS.length}: ${PROGS[vm.sel].n} (${PROGS[vm.sel].s} s)`,
+          "serial",
+        );
+        hi("printFn", 800);
+      }
+      function startProgram() {
+        vm.running = true;
+        vm.runStart = P2.ms;
+        vm.lastPrint = 0;
+        pin18 = 1;
+        hi("startFn", 900);
+        log(">>> START: " + PROGS[vm.sel].n, "serial");
+        events.push({ t: evtTime(), s: "START" });
+        say(`برنامه‌ی «${PROGS[vm.sel].n}» شروع شد؛ LED نشانگر روشن شد.`);
+      }
+      function stopProgram(finished) {
+        vm.running = false;
+        pin18 = 0;
+        hi("stopFn", 900);
+        log(finished ? ">>> DONE!" : ">>> STOPPED", "serial");
+        events.push({ t: evtTime(), s: finished ? "DONE" : "STOPPED" });
+        say(finished ? "برنامه به پایان رسید." : "برنامه متوقف شد.");
+        printSelected();
+      }
+      function showProgress() {
+        const elapsed = Math.floor((P2.ms - vm.runStart) / 1000),
+          total = PROGS[vm.sel].s;
+        const filled = map(constrain(elapsed, 0, total), 0, total, 0, 10);
+        hi("showFn", 500);
+        log(
+          "[" +
+            "#".repeat(filled) +
+            "-".repeat(10 - filled) +
+            `] ${elapsed}/${total} s`,
+          "serial",
+        );
+      }
+      function setup2() {
+        hi("setup", 1500);
+        vm = {
+          sel: 0,
+          running: false,
+          runStart: 0,
+          lastPrint: 0,
+          oldAB: 0,
+          encSum: 0,
+          lastBtn: 1,
+          lastBtnTime: 0,
+          ab: 3,
+          sw: 1,
+        };
+        pin18 = 0;
+        pin2 = 0;
+        enc.queue.length = 0;
+        enc.cur = null;
+        samples.length = 0;
+        events.length = 0;
+        vm.oldAB = encAB(0);
+        log("Washing machine ready. Turn the knob!", "serial");
+        printSelected();
+      }
+      function loop2() {
+        const ms = P2.ms;
+        hi("read", 90);
+        const newAB = encAB(ms);
+        vm.ab = newAB;
+        if (newAB !== (vm.oldAB & 3)) {
+          vm.oldAB = ((vm.oldAB << 2) | newAB) & 0xf;
+          vm.encSum += ENC[vm.oldAB];
+          hi("enc", 220);
+          if (vm.encSum >= 4 || vm.encSum <= -4) {
+            const dir = vm.encSum > 0 ? 1 : -1;
+            vm.encSum = 0;
+            hi("detent", 600);
+            hi("select", 800);
+            if (flash.getBool()) {
+              log("Child lock is ON - knob ignored", "serial");
+              say("قفل کودک فعال است؛ چرخش دسته نادیده گرفته شد.");
+            } else if (vm.running) {
+              log("Machine is running - knob ignored", "serial");
+              say("ماشین در حال کار است؛ چرخش دسته نادیده گرفته شد.");
+            } else {
+              vm.sel = (vm.sel + dir + PROGS.length) % PROGS.length;
+              printSelected();
+              events.push({ t: evtTime(), s: PROGS[vm.sel].n });
+              say(
+                `یک کلیک کامل شد (encSum به ±۴ رسید) → برنامه‌ی «${PROGS[vm.sel].n}» انتخاب شد.`,
+              );
+            }
+          }
+        }
+        const sw = swAt(ms);
+        vm.sw = sw;
+        if (sw !== vm.lastBtn && ms - vm.lastBtnTime > 40) {
+          vm.lastBtnTime = ms;
+          vm.lastBtn = sw;
+          hi("btnRead", 400);
+          if (sw === 0) {
+            hi("btnAct", 700);
+            if (flash.getBool()) {
+              log("Child lock is ON - button ignored", "serial");
+              say("قفل کودک فعال است؛ دکمه نادیده گرفته شد.");
+            } else if (vm.running) stopProgram(false);
+            else startProgram();
+          }
+        }
+        if (vm.running) {
+          hi("progress", 200);
+          if (ms - vm.lastPrint >= 1000) {
+            vm.lastPrint = ms;
+            showProgress();
+          }
+          if (ms - vm.runStart >= PROGS[vm.sel].s * 1000) stopProgram(true);
+        }
+      }
+      function sample2() {
+        samples.push({
+          t: bootRef.t + P2.ms,
+          clk: (vm.ab >> 1) & 1,
+          dt: vm.ab & 1,
+          sw: vm.sw,
+          enc: (vm.encSum + 4) / 8,
+          led: pin18,
+          prog: vm.running
+            ? Math.min(1, (P2.ms - vm.runStart) / (PROGS[vm.sel].s * 1000))
+            : 0,
+        });
+      }
+      function tick2() {
+        const target = Math.floor(performance.now() - bootRef.t);
+        let n = 0;
+        while (P2.ms < target && n < 60) {
+          P2.ms++;
+          loop2();
+          if (P2.ms % 4 === 0) sample2();
+          n++;
+        }
+        if (P2.ms < target - 60) P2.ms = target;
+      }
+
+      /* ================= روشن شدن، ورودی‌ها ================= */
+      function powerOn() {
+        powered = true;
+        bootRef.on = true;
+        bootRef.t = performance.now();
+        P2.ms = 0;
+        log("--- برق وصل شد (ESP32 boot) ---", "sys");
+        if (MODE === 1) setup1();
+        else setup2();
+        holdBtn.disabled = false;
+        document.getElementById("power").disabled = false;
+        document.getElementById("wipe").disabled = false;
+        ["ccw", "cw", "push"].forEach(
+          (id) => (document.getElementById(id).disabled = false),
+        );
+      }
+      document.getElementById("power").onclick = () => {
+        log("--- قطع برق ---", "warn");
+        bootRef.t = performance.now();
+        P2.ms = 0;
+        log(
+          MODE === 1
+            ? "--- وصل برق (مقدار قفل از Flash خوانده می‌شود) ---"
+            : "--- وصل برق (ESP32 دوباره بوت می‌شود) ---",
+          "sys",
+        );
+        if (MODE === 1) setup1();
+        else setup2();
+      };
+      document.getElementById("wipe").onclick = () => {
+        flash.putBool(false);
+        log(
+          "Flash پاک شد (lock = false). یک بار قطع و وصل برق را بزنید.",
+          "warn",
+        );
+      };
+
+      holdBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (!holdBtn.disabled && MODE === 1) setPhysical(true);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+        holdBtn.addEventListener(ev, () => {
+          if (MODE === 1) setPhysical(false);
+        }),
+      );
+      pushBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (!pushBtn.disabled) setSw(true);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+        pushBtn.addEventListener(ev, () => setSw(false)),
+      );
+      document.getElementById("ccw").onclick = () => rotate(-1);
+      document.getElementById("cw").onclick = () => rotate(1);
+      const lockChk = document.getElementById("lockChk");
+      lockChk.checked = flash.getBool();
+      lockChk.onchange = () => {
+        flash.putBool(lockChk.checked);
+        log(`قفل کودک (Flash) = ${lockChk.checked ? "ON" : "OFF"}`, "warn");
+      };
+
+      addEventListener("keydown", (e) => {
+        if (!powered) return;
+        if (MODE === 1 && e.code === "Space" && !e.repeat) {
+          e.preventDefault();
+          setPhysical(true);
+        }
+        if (MODE === 2) {
+          if (e.code === "ArrowRight") {
+            e.preventDefault();
+            rotate(1);
+          }
+          if (e.code === "ArrowLeft") {
+            e.preventDefault();
+            rotate(-1);
+          }
+          if ((e.code === "Enter" || e.code === "Space") && !e.repeat) {
+            e.preventDefault();
+            setSw(true);
+          }
+        }
+      });
+      addEventListener("keyup", (e) => {
+        if (MODE === 1 && e.code === "Space") setPhysical(false);
+        if (MODE === 2 && (e.code === "Enter" || e.code === "Space"))
+          setSw(false);
+      });
+      const ray = new THREE.Raycaster(),
+        mouse = new THREE.Vector2();
+      let grabbing = false;
+      renderer.domElement.addEventListener("pointerdown", (e) => {
+        if (!powered) return;
+        const r = renderer.domElement.getBoundingClientRect();
+        mouse.set(
+          ((e.clientX - r.left) / r.width) * 2 - 1,
+          -((e.clientY - r.top) / r.height) * 2 + 1,
+        );
+        ray.setFromCamera(mouse, camera);
+        const target = MODE === 1 ? btn : encG;
+        if (ray.intersectObject(target, true).some((h) => !h.object.isSprite)) {
+          grabbing = true;
+          controls.enabled = false;
+          if (MODE === 1) setPhysical(true);
+          else setSw(true);
+        }
+      });
+      addEventListener("pointerup", () => {
+        if (grabbing) {
+          grabbing = false;
+          controls.enabled = true;
+          if (MODE === 1) setPhysical(false);
+          else setSw(false);
+        }
+      });
+
+      /* ================= پنل زنده ================= */
+      const lockChip = document.getElementById("lockChip"),
+        pinChip = document.getElementById("pinChip");
+      const prog = document.getElementById("prog"),
+        stageEl = document.getElementById("stage"),
+        vars = document.getElementById("vars");
+      const progList = document.getElementById("progList");
+      if (MODE === 2)
+        progList.innerHTML = PROGS.map(
+          (p, i) =>
+            `<div class="pg" id="pg${i}"><i></i><span>${i + 1}. ${p.n}</span><em>${p.s} s</em></div>`,
+        ).join("");
+      function panel() {
+        if (!powered || !vm) return;
+        if (MODE === 1) {
+          lockChip.textContent = vm.lock ? "🔒 LOCKED" : "🔓 UNLOCKED";
+          lockChip.style.borderColor = vm.lock ? "#ffc43c" : "#2c3a6e";
+          pinChip.textContent = `GPIO4=${physical ? "LOW" : "HIGH"}  ·  GPIO18=${pin18 ? "HIGH" : "LOW"}  ·  GPIO2=${pin2 ? "HIGH" : "LOW"}`;
+          const held = vm.stable && !vm.toggled ? millis() - vm.pressStart : 0;
+          prog.style.width = Math.min(100, (held / HOLD) * 100) + "%";
+          let st = "منتظر فشردن دکمه… (loop در حال خواندن GPIO4)";
+          if (blk)
+            st =
+              "۳ ثانیه کامل شد — چشمک تأیید (confirmBlink) و سپس چاپ در Serial";
+          else if (vm.stable && vm.toggled)
+            st = "منتظر رها کردن دکمه (toggledThisPress = true)";
+          else if (vm.stable)
+            st = `نگه داشتن دکمه: ${held} ms از ${HOLD} ms — چشمک سریع‌تر می‌شود`;
+          else if (physical) st = "در حال debounce (۳۰ms ثبات لازم است)…";
+          stageEl.textContent = st;
+          vars.innerHTML = [
+            ["lockState", vm.lock],
+            ["stableBtn", vm.stable],
+            ["lastRawBtn", vm.lastRaw],
+            ["toggledThisPress", vm.toggled],
+            ["progressLedOn", vm.progOn],
+            ["held (ms)", held],
+            ["millis()", millis()],
+          ]
+            .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
+            .join("");
+        } else {
+          const locked = flash.getBool();
+          const p = PROGS[vm.sel];
+          lockChip.textContent = `${locked ? "🔒" : "🔓"} ${p.n}${vm.running ? " ▶" : ""}`;
+          lockChip.style.borderColor = vm.running
+            ? "#7bd88f"
+            : locked
+              ? "#ffc43c"
+              : "#2c3a6e";
+          pinChip.textContent = `CLK=${(vm.ab >> 1) & 1} · DT=${vm.ab & 1} · SW=${vm.sw ? "HIGH" : "LOW"} · LED=${pin18 ? "ON" : "OFF"}`;
+          PROGS.forEach((q, i) => {
+            const el = document.getElementById("pg" + i);
+            el.classList.toggle("sel", i === vm.sel);
+            el.firstChild.style.width =
+              (i === vm.sel && vm.running
+                ? Math.min(100, (P2.ms - vm.runStart) / (q.s * 10))
+                : 0) + "%";
+          });
+          stageEl.textContent = enc.cur
+            ? `چرخش انکودر — فاز ${(enc.cur.k || 0) + 1} از ۴`
+            : vm.running
+              ? `در حال اجرا: ${p.n}`
+              : "منتظر چرخش دسته یا فشردن دکمه";
+          vars.innerHTML = [
+            ["selected", vm.sel],
+            ["running", vm.running],
+            ["encSum", vm.encSum],
+            ["oldAB", vm.oldAB.toString(2).padStart(4, "0")],
+            ["lastBtn", vm.lastBtn ? "HIGH" : "LOW"],
+            ["isLocked()", locked],
+            ["millis()", P2.ms],
+          ]
+            .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
+            .join("");
+        }
+      }
+
+      /* ================= نمودار زمانی ================= */
+      const dg = document.getElementById("diag"),
+        dctx = dg.getContext("2d");
+      const WIN = MODE === 1 ? 10000 : 5000,
+        NOWF = MODE === 1 ? 0.65 : 0.9;
+      function prune() {
+        const t = performance.now(),
+          keep = WIN * NOWF + 300;
+        while (samples.length && t - samples[0].t > keep) samples.shift();
+        while (events.length && t - events[0].t > keep) events.shift();
+      }
+      const LANES =
+        MODE === 1
+          ? [
+              ["GPIO4 raw", "raw", "#b9b0ff", true],
+              ["Debounced", "st", "#7bd88f", true],
+              ["Held 0→3 s", "held", "#ffc43c", false],
+              ["GPIO18 LED", "p18", "#ff6a3d", true],
+              ["GPIO2 LED", "p2", "#6fa0ff", true],
+            ]
+          : [
+              ["CLK (GPIO32)", "clk", "#b9b0ff", true],
+              ["DT (GPIO33)", "dt", "#2fbf8a", true],
+              ["SW (GPIO25)", "sw", "#f0b060", true],
+              ["encSum −4…+4", "enc", "#ffffff", false],
+              ["RUN LED", "led", "#ff6a3d", true],
+              ["Progress", "prog", "#ffc43c", false],
+            ];
+      function drawDiag() {
+        const r = dg.getBoundingClientRect(),
+          dpr = devicePixelRatio || 1;
+        if (
+          dg.width !== Math.round(r.width * dpr) ||
+          dg.height !== Math.round(r.height * dpr)
+        ) {
+          dg.width = Math.round(r.width * dpr);
+          dg.height = Math.round(r.height * dpr);
+        }
+        const c = dctx;
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const W = r.width,
+          H = r.height;
+        c.fillStyle = "#080c1a";
+        c.fillRect(0, 0, W, H);
+        c.font = "12px Arial";
+        c.textBaseline = "middle";
+        c.fillStyle = "#9fb0ff";
+        c.textAlign = "left";
+        c.fillText(
+          MODE === 1
+            ? "Timing diagram — live signals vs time"
+            : "Quadrature timing diagram — encoder signals vs time (CLK / DT)",
+          8,
+          11,
+        );
+        if (!powered || !vm) {
+          c.fillStyle = "#5c6890";
+          c.textAlign = "center";
+          c.fillText("Waiting for power-on…", W / 2, H / 2);
+          return;
+        }
+        const left = 104,
+          top = 24,
+          laneH = (H - top - 6) / LANES.length,
+          now = performance.now();
+        const span = W - left - 8,
+          nowX = left + span * NOWF,
+          ppm = span / WIN;
+        const X = (t) => nowX - (now - t) * ppm;
+        c.strokeStyle = "#1a2347";
+        c.lineWidth = 1;
+        for (
+          let tt = Math.floor(now / 1000) * 1000;
+          tt > now - WIN * NOWF - 1000;
+          tt -= 1000
+        ) {
+          const x = X(tt);
+          if (x < left) break;
+          c.beginPath();
+          c.moveTo(x, top);
+          c.lineTo(x, H - 4);
+          c.stroke();
+        }
+        c.save();
+        c.beginPath();
+        c.rect(left, 0, W - left, H);
+        c.clip();
+        LANES.forEach(([name, key, col, step], i) => {
+          const y0 = top + i * laneH + 5,
+            y1 = top + (i + 1) * laneH - 5;
+          const Y = (v) => y1 - v * (y1 - y0);
+          c.strokeStyle = "#141c3a";
+          c.beginPath();
+          c.moveTo(left, y1);
+          c.lineTo(W, y1);
+          c.stroke();
+          if (samples.length) {
+            c.strokeStyle = col;
+            c.lineWidth = 1.8;
+            c.beginPath();
+            samples.forEach((s, k) => {
+              const x = X(s.t),
+                y = Y(s[key]);
+              if (k === 0) c.moveTo(x, y);
+              else {
+                if (step) c.lineTo(x, Y(samples[k - 1][key]));
+                c.lineTo(x, y);
+              }
+            });
+            c.lineTo(nowX, Y(samples[samples.length - 1][key]));
+            c.stroke();
+          }
+        });
+        c.setLineDash([4, 4]);
+        c.strokeStyle = "#5c6890";
+        c.beginPath();
+        c.moveTo(nowX, top);
+        c.lineTo(nowX, H - 4);
+        c.stroke();
+        if (MODE === 1 && vm.stable && !vm.toggled) {
+          const xt = X(now - (millis() - vm.pressStart) + HOLD);
+          c.strokeStyle = "#ffc43c";
+          c.beginPath();
+          c.moveTo(xt, top);
+          c.lineTo(xt, H - 4);
+          c.stroke();
+          c.setLineDash([]);
+          c.fillStyle = "#ffc43c";
+          c.textAlign = "center";
+          c.fillText("3 s", xt, top + 8);
+        }
+        c.setLineDash([]);
+        events.forEach((ev) => {
+          const x = X(ev.t);
+          c.strokeStyle = "#7bd88f";
+          c.beginPath();
+          c.moveTo(x, top);
+          c.lineTo(x, H - 4);
+          c.stroke();
+          c.fillStyle = "#7bd88f";
+          c.textAlign = "left";
+          c.fillText((MODE === 1 ? "TOGGLE → " : "") + ev.s, x + 4, top + 8);
+        });
+        c.restore();
+        c.textAlign = "left";
+        LANES.forEach(([name, , col], i) => {
+          c.fillStyle = col;
+          c.fillText(name, 8, top + i * laneH + laneH / 2);
+        });
+      }
+
+      /* ================= حلقه رندر ================= */
+      function resize() {
+        const r = view.getBoundingClientRect();
+        renderer.setSize(r.width, r.height);
+        camera.aspect = r.width / r.height;
+        camera.updateProjectionMatrix();
+      }
+      new ResizeObserver(resize).observe(view);
+      resize();
+      function frame() {
+        requestAnimationFrame(frame);
+        const t = performance.now();
+        for (let i = anims.length - 1; i >= 0; i--) {
+          const a = anims[i],
+            e = Math.min(1, (t - a.t0) / a.d);
+          a.f(e);
+          if (e >= 1) anims.splice(i, 1);
+        }
+        if (powered && vm) {
+          if (MODE === 1) {
+            loop1();
+            sample1();
+          } else tick2();
+          prune();
+        }
+        if (MODE === 1) btn.userData.cap.position.y = physical ? 0.2 : 0.3;
+        else {
+          knobAngle += (knobTarget - knobAngle) * 0.25;
+          knob.rotation.y = knobAngle;
+          knob.position.y = physSw ? 0.42 : 0.5;
+        }
+        ledMat.emissive.setHex(pin18 ? 0xff2020 : 0x000000);
+        ledMat.emissiveIntensity = pin18 ? 2.2 : 0;
+        ledLight.intensity = pin18 ? 6 : 0;
+        onboard.material.color.setHex(pin2 ? 0x6fa0ff : 0x1b2a66);
+        onboard.material.emissive.setHex(pin2 ? 0x2a60ff : 0x000000);
+        panel();
+        paintCode();
+        drawDiag();
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      /* ================= نوار توضیح زیر صحنه ================= */
+      const capEl = document.getElementById("caption");
+      function captionText() {
+        if (!powered || !vm) {
+          if (stepIdx === 0) return "برای شروع، مراحل ساخت را انجام دهید.";
+          if (stepIdx >= STEPS.length)
+            return "مدار کامل شد؛ برد در حال روشن شدن و اجرای setup() است…";
+          return `${STEPS[stepIdx - 1][0]} — ${STEPS[stepIdx - 1][1]}`;
+        }
+        if (MODE === 1) {
+          const held = vm.stable && !vm.toggled ? millis() - vm.pressStart : 0;
+          if (blk)
+            return "سه ثانیه کامل شد؛ LED پیشرفت دو بار چشمک می‌زند و بعد پیام در Serial چاپ می‌شود.";
+          if (vm.stable && vm.toggled)
+            return `حالت به «${vm.lock ? "قفل" : "باز"}» تغییر کرد و در Flash ذخیره شد. دکمه را رها کنید تا دوباره قابل استفاده شود.`;
+          if (vm.stable) {
+            const itv = map(constrain(held, 0, HOLD), 0, HOLD, 400, 60);
+            return `دکمه ${held} میلی‌ثانیه نگه داشته شده؛ LED پیشرفت هر ${itv} میلی‌ثانیه تغییر می‌کند و ${Math.max(0, HOLD - held)} میلی‌ثانیه تا ۳ ثانیه مانده.`;
+          }
+          if (physical)
+            return "دکمه فشرده شد؛ برد منتظر ۳۰ میلی‌ثانیه ثبات سیگنال (debounce) است تا نوسان تماس را نادیده بگیرد…";
+          if (vm.held > 0 && vm.held < HOLD)
+            return "دکمه پیش از ۳ ثانیه رها شد؛ هیچ تغییری در حالت قفل ایجاد نمی‌شود.";
+          return `برد روشن است و حالت فعلی «${vm.lock ? "قفل" : "باز"}» است. برای تغییر، دکمه را ۳ ثانیه نگه دارید.`;
+        }
+        const p = PROGS[vm.sel];
+        if (enc.cur)
+          return `انکودر در حال چرخش ${enc.cur.dir > 0 ? "راست" : "چپ"} است؛ CLK و DT با اختلاف فاز عوض می‌شوند و ENC_TABLE هر گام را ${enc.cur.dir > 0 ? "+1" : "−1"} می‌شمارد (encSum = ${vm.encSum}).`;
+        if (performance.now() < note.until) return note.text;
+        if (vm.running)
+          return `برنامه‌ی «${p.n}» در حال اجرا: ${Math.floor((P2.ms - vm.runStart) / 1000)} از ${p.s} ثانیه؛ LED نشانگر روشن است و چرخش دسته نادیده گرفته می‌شود.`;
+        return `برنامه‌ی انتخاب‌شده: «${p.n}» (${p.s} ثانیه). دسته را بچرخانید تا برنامه عوض شود و با فشردن دکمه شروع کنید.`;
+      }
+      let lastCap = "";
+      (function capLoop() {
+        const t = captionText();
+        if (t !== lastCap) {
+          capEl.textContent = t;
+          lastCap = t;
+        }
+        requestAnimationFrame(capLoop);
+      })();
+
+      /* ================= تغییر اندازه‌ی پنل‌ها ================= */
+      let cw = 390,
+        sw = 330,
+        lh = 230,
+        dw = null;
+      const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+      const rs = {
+        L: document.getElementById("rsL"),
+        R: document.getElementById("rsR"),
+        B: document.getElementById("rsB"),
+        D: document.getElementById("rsD"),
+      };
+      const stepsEl = document.getElementById("steps"),
+        logWrap = document.getElementById("logWrap"),
+        diagBox = document.getElementById("diagBox");
+      function applySizes() {
+        document.body.style.setProperty("--cw", cw + "px");
+        document.body.style.setProperty("--sw", sw + "px");
+        document.body.style.setProperty("--lh", lh + "px");
+        if (dw !== null) document.body.style.setProperty("--dw", dw + "px");
+      }
+      function drag(el, fn) {
+        el.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          el.setPointerCapture(e.pointerId);
+          el.classList.add("act");
+          const mv = (ev) => {
+            fn(ev);
+            applySizes();
+          };
+          const up = () => {
+            el.removeEventListener("pointermove", mv);
+            el.removeEventListener("pointerup", up);
+            el.classList.remove("act");
+          };
+          el.addEventListener("pointermove", mv);
+          el.addEventListener("pointerup", up);
+        });
+      }
+      drag(rs.L, (ev) => {
+        cw = clamp(ev.clientX, 180, innerWidth - sw - 250);
+      });
+      drag(rs.R, (ev) => {
+        sw = clamp(innerWidth - ev.clientX, 220, innerWidth - cw - 250);
+      });
+      drag(rs.B, (ev) => {
+        lh = clamp(innerHeight - ev.clientY, 90, innerHeight - 260);
+      });
+      drag(rs.D, (ev) => {
+        const r = logWrap.getBoundingClientRect();
+        dw = clamp(r.right - ev.clientX, 240, r.width - 200);
+      });
+      (function placeHandles() {
+        const c = codePanel.getBoundingClientRect(),
+          s = stepsEl.getBoundingClientRect(),
+          l = logWrap.getBoundingClientRect(),
+          d = diagBox.getBoundingClientRect();
+        rs.L.style.cssText = `left:${c.right - 3}px;top:${c.top}px;height:${c.height}px`;
+        rs.R.style.cssText = `left:${s.left - 3}px;top:${s.top}px;height:${s.height}px`;
+        rs.B.style.cssText = `top:${l.top - 3}px;left:0;width:${innerWidth}px`;
+        rs.D.style.cssText = `left:${d.left - 3}px;top:${d.top}px;height:${d.height}px`;
+        requestAnimationFrame(placeHandles);
+      })();
+
+      renderSteps();
+      frame();
+      log("آماده — مراحل ساخت را شروع کنید یا «ساخت خودکار» را بزنید.", "sys");
+    </script>
+  </body>
+</html>
