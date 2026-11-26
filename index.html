@@ -25,9 +25,15 @@
         font-family: Vazirmatn, Tahoma, sans-serif;
         overflow: hidden;
       }
-      body.p1 .only2,
-      body.p2 .only1 {
+      .only1,
+      .only2,
+      .only3 {
         display: none;
+      }
+      body.p1 .only1,
+      body.p2 .only2,
+      body.p3 .only3 {
+        display: revert;
       }
       header {
         grid-area: h;
@@ -61,9 +67,11 @@
         border-radius: 9px;
         background: #1b2550;
         cursor: pointer;
+        white-space: nowrap;
       }
       body.p1 nav a[data-m="1"],
-      body.p2 nav a[data-m="2"] {
+      body.p2 nav a[data-m="2"],
+      body.p3 nav a[data-m="3"] {
         background: #ffc43c;
         color: #1a1a1a;
         font-weight: 700;
@@ -239,7 +247,8 @@
         margin: 8px 0;
       }
       #hold,
-      #push {
+      #push,
+      #sw3 {
         width: 100%;
         padding: 14px;
         font-size: 15px;
@@ -248,7 +257,8 @@
         touch-action: none;
       }
       #hold.down,
-      #push.down {
+      #push.down,
+      #sw3.down {
         background: #e5532f;
       }
       .bar {
@@ -312,6 +322,73 @@
       .pg.sel {
         border-color: #ffc43c;
         background: #17214a;
+      }
+      #pad {
+        position: relative;
+        width: 170px;
+        height: 170px;
+        margin: 8px auto;
+        border: 1px solid #3a4c99;
+        border-radius: 14px;
+        background: #101830;
+        touch-action: none;
+        direction: ltr;
+        cursor: grab;
+      }
+      #pad:before,
+      #pad:after {
+        content: "";
+        position: absolute;
+        background: #243058;
+      }
+      #pad:before {
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+      }
+      #pad:after {
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+      }
+      #dz {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 19.6%;
+        height: 19.6%;
+        transform: translate(-50%, -50%);
+        border: 1px dashed #ff8a8a;
+        border-radius: 4px;
+      }
+      #stick {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #ffc43c;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 10px rgba(255, 196, 60, 0.6);
+      }
+      #lcd {
+        margin: 8px auto;
+        width: fit-content;
+        background: #86b134;
+        color: #1d2b0a;
+        font:
+          bold 17px/1.35 Consolas,
+          Menlo,
+          monospace;
+        letter-spacing: 2px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        border: 3px solid #3a4a1a;
+        white-space: pre;
+        direction: ltr;
       }
       #logWrap {
         grid-area: log;
@@ -422,7 +499,8 @@
       ><h1 id="title"></h1><span id="subtitle"></span>
       <nav
         ><a data-m="1" href="#p1">بخش ۱ — قفل کودک</a
-        ><a data-m="2" href="#p2">بخش ۲ — انتخابگر برنامه</a></nav
+        ><a data-m="2" href="#p2">بخش ۲ — انتخابگر برنامه</a
+        ><a data-m="3" href="#p3">بخش ۳ — جوی‌استیک و موتور</a></nav
       ></header
     >
     <div id="codePanel"></div>
@@ -463,6 +541,29 @@
         <div id="progList"></div>
       </div>
 
+      <div class="only3">
+        <h2>آزمایش — کنترل دو موتور DC با جوی‌استیک</h2>
+        <div id="pad"><div id="dz"></div><div id="stick"></div></div>
+        <label style="justify-content: center"
+          >کشیدن با ماوس یا کلیدهای جهت‌دار · خط‌چین = ناحیه‌ی مرده</label
+        >
+        <label
+          >انحراف مکانیکی مرکز جوی‌استیک
+          <input
+            type="range"
+            id="offs"
+            min="-300"
+            max="300"
+            value="40"
+            style="flex: 1"
+          /><span id="offsV">40</span></label
+        >
+        <div id="lcd"> \n </div>
+        <button id="sw3" disabled
+          >🛑 دکمه SW جوی‌استیک — توقف اضطراری (Enter)</button
+        >
+      </div>
+
       <div
         id="stage"
         style="
@@ -497,20 +598,27 @@
       import * as THREE from "three";
       import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-      const MODE = location.hash === "#p2" ? 2 : 1;
+      const MODE =
+        location.hash === "#p2" ? 2 : location.hash === "#p3" ? 3 : 1;
       document.body.classList.add("p" + MODE);
-      document.getElementById("title").textContent =
-        MODE === 1
-          ? "ESP32 Child Lock Controller"
-          : "ESP32 Washing Machine Program Selector";
-      document.getElementById("subtitle").textContent =
-        MODE === 1
-          ? "پروژه ریزپردازنده · دکتر پورمند · TW2 بخش ۱ — قفل کودک"
-          : "پروژه ریزپردازنده · دکتر پورمند · TW2 بخش ۲ — انتخابگر برنامه";
-      document.getElementById("hint").textContent =
-        MODE === 1
-          ? "ماوس: چرخش · اسکرول: زوم · راست‌کلیک: جابجایی · روی شستی کلیک و نگه دارید یا کلید Space"
-          : "ماوس: چرخش دوربین · کلیک روی دسته‌ی انکودر: فشردن دکمه · کلیدهای ← → : چرخش · Enter: فشردن دکمه";
+      document.getElementById("title").textContent = [
+        "",
+        "ESP32 Child Lock Controller",
+        "ESP32 Washing Machine Program Selector",
+        "ESP32 Joystick Dual Motor Controller",
+      ][MODE];
+      document.getElementById("subtitle").textContent = [
+        "",
+        "پروژه ریزپردازنده · دکتر پورمند · TW2 بخش ۱ — قفل کودک",
+        "پروژه ریزپردازنده · دکتر پورمند · TW2 بخش ۲ — انتخابگر برنامه",
+        "پروژه ریزپردازنده · دکتر پورمند · TW2 بخش ۳ — جوی‌استیک و دو موتور DC با PWM",
+      ][MODE];
+      document.getElementById("hint").textContent = [
+        "",
+        "ماوس: چرخش · اسکرول: زوم · راست‌کلیک: جابجایی · روی شستی کلیک و نگه دارید یا کلید Space",
+        "ماوس: چرخش دوربین · کلیک روی دسته‌ی انکودر: فشردن دکمه · کلیدهای ← → : چرخش · Enter: فشردن دکمه",
+        "ماوس: چرخش دوربین · جوی‌استیک را در پنل سمت راست بکشید یا از کلیدهای جهت‌دار استفاده کنید · Enter: دکمه SW",
+      ][MODE];
       document.querySelectorAll("nav a").forEach((a) =>
         a.addEventListener("click", () => {
           setTimeout(() => location.reload(), 0);
@@ -729,7 +837,116 @@ void loop() {
   }
 }`;
 
-      const CODE = MODE === 1 ? CODE1 : CODE2;
+      const CODE3 = `#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int VRX = 34, VRY = 35, SW = 27;
+const int M1_IN1 = 16, M1_IN2 = 17, M1_EN = 18;
+const int M2_IN1 = 19, M2_IN2 = 23, M2_EN = 13;
+
+const int PWM_FREQ = 1000;
+const int PWM_RES = 8;
+const int DEADZONE = 200;
+const int MIN_DUTY = 70;
+
+int centerX = 2048, centerY = 2048;
+bool emergencyStop = false;
+bool lastBtn = HIGH;
+unsigned long lastBtnTime = 0, lastLcd = 0;
+
+int readAvg(int pin) {
+  long sum = 0;
+  for (int i = 0; i < 8; i++) sum += analogRead(pin);
+  return sum / 8;
+}
+
+int toSpeed(int raw, int center) {
+  int diff = raw - center;
+  if (abs(diff) < DEADZONE) return 0;
+  int s;
+  if (diff > 0) s = map(diff, DEADZONE, 4095 - center, 1, 100);
+  else s = -map(-diff, DEADZONE, center, 1, 100);
+  return constrain(s, -100, 100);
+}
+
+void driveMotor(int in1, int in2, int en, int speed) {
+  if (speed > 0) { digitalWrite(in1, HIGH); digitalWrite(in2, LOW); }
+  else if (speed < 0) { digitalWrite(in1, LOW); digitalWrite(in2, HIGH); }
+  else { digitalWrite(in1, LOW); digitalWrite(in2, LOW); }
+
+  int duty = (speed == 0) ? 0 : map(abs(speed), 1, 100, MIN_DUTY, 255);
+  ledcWrite(en, duty);
+}
+
+const char* dirText(int s) {
+  if (s > 0) return "CW";
+  if (s < 0) return "CCW";
+  return "STOP";
+}
+
+void showMotor(int row, int id, int speed) {
+  char buf[17];
+  snprintf(buf, sizeof(buf), "M%d %-4s %3d%% ", id, dirText(speed), abs(speed));
+  lcd.setCursor(0, row);
+  lcd.print(buf);
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  int outs[] = {M1_IN1, M1_IN2, M2_IN1, M2_IN2};
+  for (int p : outs) pinMode(p, OUTPUT);
+  pinMode(SW, INPUT_PULLUP);
+
+  ledcAttach(M1_EN, PWM_FREQ, PWM_RES);
+  ledcAttach(M2_EN, PWM_FREQ, PWM_RES);
+
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0); lcd.print("Calibrating...");
+  lcd.setCursor(0, 1); lcd.print("Release stick");
+  delay(1000);
+
+  centerX = readAvg(VRX);
+  centerY = readAvg(VRY);
+  Serial.printf("Center X=%d Y=%d\\n", centerX, centerY);
+  lcd.clear();
+}
+
+void loop() {
+  bool btn = digitalRead(SW);
+  if (btn != lastBtn && millis() - lastBtnTime > 40) {
+    lastBtnTime = millis();
+    lastBtn = btn;
+    if (btn == LOW) {
+      emergencyStop = !emergencyStop;
+      Serial.println(emergencyStop ? "EMERGENCY STOP" : "RESUMED");
+    }
+  }
+
+  int speed1 = toSpeed(readAvg(VRY), centerY);
+  int speed2 = toSpeed(readAvg(VRX), centerX);
+
+  if (emergencyStop) { speed1 = 0; speed2 = 0; }
+
+  driveMotor(M1_IN1, M1_IN2, M1_EN, speed1);
+  driveMotor(M2_IN1, M2_IN2, M2_EN, speed2);
+
+  if (millis() - lastLcd >= 100) {
+    lastLcd = millis();
+    if (emergencyStop) {
+      lcd.setCursor(0, 0); lcd.print("!! STOPPED !! ");
+      lcd.setCursor(0, 1); lcd.print("Press SW resume ");
+    } else {
+      showMotor(0, 1, speed1);
+      showMotor(1, 2, speed2);
+    }
+  }
+}`;
+
+      const CODE = [null, CODE1, CODE2, CODE3][MODE];
       const lines = CODE.split("\n");
       const find = (s, from = 0) => {
         for (let i = from; i < lines.length; i++)
@@ -775,7 +992,7 @@ void loop() {
             find('Serial.println(lockState ? "Child Lock: ON', iLoop),
           ],
         };
-      } else {
+      } else if (MODE === 2) {
         const iSetup = find("void setup()"),
           iBtn = find("if (btn == LOW)", iLoop),
           iRun = findT("if (running) {");
@@ -808,6 +1025,47 @@ void loop() {
           stopFn: [iSp, iSp + 5],
           showFn: [iSh, iSetup - 2],
           printFn: [iPr, iPr + 4],
+        };
+      } else {
+        const iSetup = find("void setup()");
+        const iRa = find("int readAvg"),
+          iTs = find("int toSpeed"),
+          iDm = find("void driveMotor"),
+          iSm = find("void showMotor");
+        R = {
+          setup: [iSetup, find("lcd.clear();", iSetup)],
+          calib: [
+            find('lcd.setCursor(0, 0); lcd.print("Calibrating', iSetup),
+            find("lcd.clear();", iSetup),
+          ],
+          btn: [
+            find("bool btn = digitalRead(SW);", iLoop),
+            find("lastBtn = btn;", iLoop),
+          ],
+          estop: [
+            find("if (btn == LOW) {", iLoop),
+            find("Serial.println(emergencyStop", iLoop),
+          ],
+          joy: [
+            find("int speed1 = toSpeed", iLoop),
+            find("int speed2 = toSpeed", iLoop),
+          ],
+          stopOv: [
+            find("if (emergencyStop) { speed1", iLoop),
+            find("if (emergencyStop) { speed1", iLoop),
+          ],
+          drive: [
+            find("driveMotor(M1_IN1", iLoop),
+            find("driveMotor(M2_IN1", iLoop),
+          ],
+          lcdUp: [
+            find("if (millis() - lastLcd >= 100)", iLoop),
+            lines.length - 2,
+          ],
+          readAvgFn: [iRa, iRa + 4],
+          toSpeedFn: [iTs, iTs + 7],
+          driveFn: [iDm, iDm + 7],
+          showFn: [iSm, iSm + 5],
         };
       }
       const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -881,18 +1139,23 @@ void loop() {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x0b1020);
       const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-      camera.position.set(0.5, 8.5, 8);
       const controls = new OrbitControls(camera, renderer.domElement);
-      controls.target.set(0, 0, 0);
       controls.enableDamping = true;
+      if (MODE === 3) {
+        camera.position.set(0.3, 11.8, 10);
+        controls.target.set(0, 0, 1);
+      } else {
+        camera.position.set(0.5, 8.5, 8);
+        controls.target.set(0, 0, 0);
+      }
       scene.add(new THREE.HemisphereLight(0xbfd0ff, 0x1a2040, 0.9));
       const sun = new THREE.DirectionalLight(0xffffff, 1.1);
       sun.position.set(4, 10, 6);
       sun.castShadow = true;
-      sun.shadow.camera.left = -8;
-      sun.shadow.camera.right = 8;
-      sun.shadow.camera.top = 8;
-      sun.shadow.camera.bottom = -8;
+      sun.shadow.camera.left = -10;
+      sun.shadow.camera.right = 10;
+      sun.shadow.camera.top = 10;
+      sun.shadow.camera.bottom = -10;
       scene.add(sun);
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(60, 60),
@@ -956,44 +1219,69 @@ void loop() {
         return g;
       };
 
-      const PINS =
-        MODE === 1
-          ? [
-              [-1, "GPIO4", "#b9b0ff"],
-              [0, "GPIO18", "#ff9a78"],
-              [1, "GND", "#cfcfcf"],
-            ]
-          : [
-              [-1.5, "GPIO32", "#b9b0ff"],
-              [-1.1, "GPIO33", "#7fe0b5"],
-              [-0.7, "GPIO25", "#f0b060"],
-              [-0.3, "3V3", "#ff8a8a"],
-              [0.1, "GND", "#cfcfcf"],
-              [0.8, "GPIO18", "#ff9a78"],
-              [1.3, "GND", "#cfcfcf"],
-            ];
+      const PINS = [
+        null,
+        [
+          [-1, "GPIO4", "#b9b0ff"],
+          [0, "GPIO18", "#ff9a78"],
+          [1, "GND", "#cfcfcf"],
+        ],
+        [
+          [-1.5, "GPIO32", "#b9b0ff"],
+          [-1.1, "GPIO33", "#7fe0b5"],
+          [-0.7, "GPIO25", "#f0b060"],
+          [-0.3, "3V3", "#ff8a8a"],
+          [0.1, "GND", "#cfcfcf"],
+          [0.8, "GPIO18", "#ff9a78"],
+          [1.3, "GND", "#cfcfcf"],
+        ],
+        [
+          [-2.5, "GPIO34", "#b9b0ff"],
+          [-2.2, "GPIO35", "#7fe0b5"],
+          [-1.9, "GPIO27", "#f0b060"],
+          [-1.6, "3V3", "#ff8a8a"],
+          [-1.3, "GND", "#cfcfcf"],
+          [-0.8, "GPIO21", "#7fb8ff"],
+          [-0.5, "GPIO22", "#ff8aa5"],
+          [-0.2, "VIN 5V", "#ff8a8a"],
+          [0.1, "GND", "#cfcfcf"],
+          [0.6, "GPIO18", "#b9b0ff"],
+          [0.9, "GPIO16", "#7fe0b5"],
+          [1.2, "GPIO17", "#7fb8ff"],
+          [1.5, "GPIO19", "#f0b060"],
+          [1.8, "GPIO23", "#ff8aa5"],
+          [2.1, "GPIO13", "#ff9a78"],
+          [2.4, "GND", "#cfcfcf"],
+        ],
+      ][MODE];
+      const ESPX = MODE === 3 ? -4.6 : -4,
+        ESPLEN = MODE === 3 ? 5.8 : 3.6,
+        WX0 = ESPX + 1.1,
+        H2 = ESPLEN / 2;
 
-      const esp = grp(-4, 0.1, 0);
-      esp.add(box(2.2, 0.1, 3.6, 0x1d2b6b, 0, 0, 0));
+      const esp = grp(ESPX, 0.1, 0);
+      esp.add(box(2.2, 0.1, ESPLEN, 0x1d2b6b, 0, 0, 0));
       esp.add(
-        box(1.0, 0.14, 1.2, 0xbfc5d2, 0, 0.1, -0.7, {
+        box(1.0, 0.14, 1.2, 0xbfc5d2, 0, 0.1, -H2 + 1.1, {
           metalness: 0.8,
           roughness: 0.3,
         }),
       );
-      esp.add(box(1.2, 0.06, 0.5, 0x111111, 0, 0.06, -1.55));
-      esp.add(box(0.5, 0.16, 0.5, 0xaab0bf, 0, 0.12, 1.75, { metalness: 0.8 }));
-      for (let z = -1.6; z <= 1.61; z += 0.2) {
+      esp.add(box(1.2, 0.06, 0.5, 0x111111, 0, 0.06, -H2 + 0.25));
+      esp.add(
+        box(0.5, 0.16, 0.5, 0xaab0bf, 0, 0.12, H2 - 0.05, { metalness: 0.8 }),
+      );
+      for (let z = -H2 + 0.2; z <= H2 - 0.19; z += 0.2) {
         esp.add(box(0.1, 0.1, 0.1, 0x151515, 1.0, 0.08, z));
         esp.add(box(0.1, 0.1, 0.1, 0x151515, -1.05, 0.08, z));
       }
       PINS.forEach(([z, name, col]) => {
         esp.add(box(0.13, 0.12, 0.13, 0xe6c35c, 1.0, 0.09, z));
-        const l = label(name, 1.2, col);
+        const l = label(name, MODE === 3 ? 1.0 : 1.2, col);
         l.position.set(0.1, 0.5, z);
         esp.add(l);
       });
-      const onboard = box(0.18, 0.08, 0.18, 0x3b6bff, -0.8, 0.08, -1.3);
+      const onboard = box(0.18, 0.08, 0.18, 0x3b6bff, -0.8, 0.08, -H2 + 0.5);
       onboard.material = M(0x1b2a66, { emissive: 0x000000 });
       esp.add(onboard);
       if (MODE === 1) {
@@ -1002,90 +1290,113 @@ void loop() {
         esp.add(l4);
       }
       const l5 = label("ESP32 DevKit", 1.8, "#fff");
-      l5.position.set(0, 0.6, 2.1);
+      l5.position.set(0, 0.6, H2 + 0.3);
       esp.add(l5);
 
-      const bb = grp(1.8, 0.1, 0);
-      bb.add(box(5.4, 0.2, 3.4, 0xe8e2d0, 0, 0, 0));
-      const holes = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.07, 0.02, 0.07),
-        M(0x3a3a3a),
-        400,
-      );
-      let hn = 0;
-      const dm = new THREE.Object3D();
-      for (let x = -2.5; x <= 2.5; x += 0.25)
-        for (let z = -1.5; z <= 1.5; z += 0.25) {
-          if (hn >= 400) break;
-          dm.position.set(x, 0.11, z);
-          dm.updateMatrix();
-          holes.setMatrixAt(hn++, dm.matrix);
-        }
-      holes.count = hn;
-      bb.add(holes);
-      bb.add(
-        box(0.25, 0.06, 2.8, 0x8a8f99, 2.3, 0.13, 0, {
-          metalness: 0.8,
-          roughness: 0.3,
-        }),
-      );
-      const lb = label("GND bus", 1.3, "#d0d6e6");
-      lb.position.set(2.3, 0.7, 1.8);
-      bb.add(lb);
-
-      const zc = MODE === 1 ? 0 : 0.8;
-      const res = grp(0, 0.2, zc);
-      const rb = cyl(0.12, 0.7, 0xd9c08a, 0, 0.2, 0, {}, 16);
-      rb.rotation.z = Math.PI / 2;
-      res.add(rb);
-      [
-        [-0.22, 0xd22b2b],
-        [-0.12, 0xd22b2b],
-        [-0.02, 0x6b3a12],
-        [0.2, 0xd4af37],
-      ].forEach(([x, c]) => {
-        const b = cyl(0.125, 0.05, c, x, 0.2, 0, {}, 16);
-        b.rotation.z = Math.PI / 2;
-        res.add(b);
-      });
-      res.add(cyl(0.02, 0.5, 0xcfcfcf, -0.6, 0.1, 0));
-      res.add(cyl(0.02, 0.5, 0xcfcfcf, 0.6, 0.1, 0));
-      const lr = label("220 Ω", 1.0, "#ffd27a");
-      lr.position.set(0, 0.9, 0);
-      res.add(lr);
-
-      const led = grp(2.2, 0.2, zc);
-      const ledMat = M(0x701818, {
-        emissive: 0x000000,
-        transparent: true,
-        opacity: 0.9,
-      });
-      led.add(cyl(0.3, 0.06, 0x8a1c1c, 0, 0.03, 0));
-      const ledBody = cyl(0.22, 0.35, 0x701818, 0, 0.22, 0);
-      ledBody.material = ledMat;
-      led.add(ledBody);
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-        ledMat,
-      );
-      dome.position.y = 0.4;
-      led.add(dome);
-      led.add(cyl(0.02, 0.3, 0xcfcfcf, -0.3, 0.1, 0));
-      led.add(cyl(0.02, 0.3, 0xcfcfcf, 0.3, 0.1, 0));
-      const ledLight = new THREE.PointLight(0xff3030, 0, 4);
-      ledLight.position.set(0, 0.7, 0);
-      led.add(ledLight);
-      const ll = label(
-        MODE === 1 ? "LED (GPIO18)" : "RUN LED (GPIO18)",
-        1.7,
-        "#ff9a9a",
-      );
-      ll.position.set(0, 1.1, 0);
-      led.add(ll);
-
-      let btn = null,
+      let bb = null,
+        res = null,
+        led = null,
+        ledMat = null,
+        ledLight = null,
+        btn = null,
         encG = null,
         knob = null;
+      let joyG = null,
+        lcdG = null,
+        drvG = null,
+        m1 = null,
+        m2 = null,
+        batG = null,
+        stickG = null,
+        lcdTex = null,
+        lcdCv = null;
+      const zc = MODE === 1 ? 0 : 0.8;
+      if (MODE !== 3) {
+        bb = grp(1.8, 0.1, 0);
+        bb.add(box(5.4, 0.2, 3.4, 0xe8e2d0, 0, 0, 0));
+        const holes = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(0.07, 0.02, 0.07),
+          M(0x3a3a3a),
+          400,
+        );
+        let hn = 0;
+        const dm = new THREE.Object3D();
+        for (let x = -2.5; x <= 2.5; x += 0.25)
+          for (let z = -1.5; z <= 1.5; z += 0.25) {
+            if (hn >= 400) break;
+            dm.position.set(x, 0.11, z);
+            dm.updateMatrix();
+            holes.setMatrixAt(hn++, dm.matrix);
+          }
+        holes.count = hn;
+        bb.add(holes);
+        bb.add(
+          box(0.25, 0.06, 2.8, 0x8a8f99, 2.3, 0.13, 0, {
+            metalness: 0.8,
+            roughness: 0.3,
+          }),
+        );
+        const lb = label("GND bus", 1.3, "#d0d6e6");
+        lb.position.set(2.3, 0.7, 1.8);
+        bb.add(lb);
+
+        res = grp(0, 0.2, zc);
+        const rb = cyl(0.12, 0.7, 0xd9c08a, 0, 0.2, 0, {}, 16);
+        rb.rotation.z = Math.PI / 2;
+        res.add(rb);
+        [
+          [-0.22, 0xd22b2b],
+          [-0.12, 0xd22b2b],
+          [-0.02, 0x6b3a12],
+          [0.2, 0xd4af37],
+        ].forEach(([x, c]) => {
+          const b = cyl(0.125, 0.05, c, x, 0.2, 0, {}, 16);
+          b.rotation.z = Math.PI / 2;
+          res.add(b);
+        });
+        res.add(cyl(0.02, 0.5, 0xcfcfcf, -0.6, 0.1, 0));
+        res.add(cyl(0.02, 0.5, 0xcfcfcf, 0.6, 0.1, 0));
+        const lr = label("220 Ω", 1.0, "#ffd27a");
+        lr.position.set(0, 0.9, 0);
+        res.add(lr);
+
+        led = grp(2.2, 0.2, zc);
+        ledMat = M(0x701818, {
+          emissive: 0x000000,
+          transparent: true,
+          opacity: 0.9,
+        });
+        led.add(cyl(0.3, 0.06, 0x8a1c1c, 0, 0.03, 0));
+        const ledBody = cyl(0.22, 0.35, 0x701818, 0, 0.22, 0);
+        ledBody.material = ledMat;
+        led.add(ledBody);
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(
+            0.22,
+            20,
+            12,
+            0,
+            Math.PI * 2,
+            0,
+            Math.PI / 2,
+          ),
+          ledMat,
+        );
+        dome.position.y = 0.4;
+        led.add(dome);
+        led.add(cyl(0.02, 0.3, 0xcfcfcf, -0.3, 0.1, 0));
+        led.add(cyl(0.02, 0.3, 0xcfcfcf, 0.3, 0.1, 0));
+        ledLight = new THREE.PointLight(0xff3030, 0, 4);
+        ledLight.position.set(0, 0.7, 0);
+        led.add(ledLight);
+        const ll = label(
+          MODE === 1 ? "LED (GPIO18)" : "RUN LED (GPIO18)",
+          1.7,
+          "#ff9a9a",
+        );
+        ll.position.set(0, 1.1, 0);
+        led.add(ll);
+      }
       if (MODE === 1) {
         btn = grp(0.2, 0.2, -1);
         btn.add(box(0.9, 0.22, 0.9, 0x1b1b1b, 0, 0.11, 0));
@@ -1100,7 +1411,7 @@ void loop() {
         const lbt = label("Button", 1.1, "#fff");
         lbt.position.set(0, 1.1, 0);
         btn.add(lbt);
-      } else {
+      } else if (MODE === 2) {
         encG = grp(1.6, 0.2, -0.7);
         encG.add(box(1.6, 0.1, 2.2, 0x1a6b3a, 0, 0.05, 0));
         [-0.8, -0.4, 0, 0.4, 0.8].forEach((z, i) => {
@@ -1124,6 +1435,118 @@ void loop() {
         const le = label("KY-040 Encoder", 1.7, "#fff");
         le.position.set(0.15, 1.5, 0);
         encG.add(le);
+      } else {
+        joyG = grp(0.1, 0.1, -1.9);
+        joyG.add(box(1.6, 0.1, 1.7, 0x2b2f3a, 0, 0, 0));
+        [-0.6, -0.3, 0, 0.3, 0.6].forEach((z, i) => {
+          joyG.add(box(0.14, 0.05, 0.16, 0xe6c35c, -0.72, 0.08, z));
+          const t = label(
+            ["VRx", "VRy", "SW", "VCC", "GND"][i],
+            0.6,
+            "#e8eaff",
+          );
+          t.position.set(-0.35, 0.4, z);
+          joyG.add(t);
+        });
+        joyG.add(box(0.8, 0.3, 0.8, 0x15171d, 0.15, 0.2, 0));
+        stickG = new THREE.Group();
+        stickG.position.set(0.15, 0.35, 0);
+        joyG.add(stickG);
+        stickG.add(
+          cyl(0.09, 0.5, 0x777b86, 0, 0.25, 0, { metalness: 0.6 }, 16),
+        );
+        const cap3 = new THREE.Mesh(
+          new THREE.SphereGeometry(0.26, 20, 14),
+          M(0x1d1f26, { roughness: 0.4 }),
+        );
+        cap3.position.y = 0.55;
+        stickG.add(cap3);
+        const lj = label("Joystick", 1.2, "#fff");
+        lj.position.set(0.1, 1.3, 0);
+        joyG.add(lj);
+
+        lcdG = grp(1.0, 0.1, -0.35);
+        lcdG.add(box(3.4, 0.1, 1.1, 0x0a4a3a, 0, 0, 0));
+        [-0.45, -0.15, 0.15, 0.45].forEach((z, i) => {
+          lcdG.add(box(0.14, 0.05, 0.16, 0xe6c35c, -1.62, 0.08, z));
+          const t = label(["SDA", "SCL", "VCC", "GND"][i], 0.6, "#e8fff0");
+          t.position.set(-1.25, 0.4, z);
+          lcdG.add(t);
+        });
+        lcdG.add(box(2.7, 0.12, 0.85, 0x1a2a1a, 0.25, 0.1, 0));
+        lcdCv = document.createElement("canvas");
+        lcdCv.width = 512;
+        lcdCv.height = 128;
+        const g0 = lcdCv.getContext("2d");
+        g0.fillStyle = "#2a3a1a";
+        g0.fillRect(0, 0, 512, 128);
+        lcdTex = new THREE.CanvasTexture(lcdCv);
+        const scr = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.5, 0.62),
+          new THREE.MeshBasicMaterial({ map: lcdTex }),
+        );
+        scr.rotation.x = -Math.PI / 2;
+        scr.position.set(0.25, 0.17, 0);
+        lcdG.add(scr);
+        const ll3 = label("LCD I2C 16x2 (0x27)", 1.9, "#9ff0c8");
+        ll3.position.set(0.3, 1.0, 0);
+        lcdG.add(ll3);
+
+        drvG = grp(1.4, 0.1, 1.55);
+        drvG.add(box(2.2, 0.12, 2.4, 0x7a4a14, 0, 0, 0));
+        drvG.add(
+          box(1.0, 0.5, 0.9, 0x15151a, 0.2, 0.3, -0.1, { metalness: 0.5 }),
+        );
+        for (let i = -2; i <= 2; i++)
+          drvG.add(box(0.9, 0.3, 0.05, 0x2a2a30, 0.2, 0.65, -0.1 + i * 0.16));
+        ["ENA", "IN1", "IN2", "IN3", "IN4", "ENB", "GND"].forEach((n, i) => {
+          const z = -0.95 + i * 0.3;
+          drvG.add(box(0.14, 0.05, 0.16, 0xe6c35c, -1.0, 0.09, z));
+          const t = label(n, 0.55, "#ffe2b0");
+          t.position.set(-0.6, 0.4, z);
+          drvG.add(t);
+        });
+        [-0.8, -0.55, 0.3, 0.55].forEach((z) =>
+          drvG.add(box(0.2, 0.18, 0.2, 0x2f6fd0, 1.0, 0.12, z)),
+        );
+        drvG.add(box(0.2, 0.18, 0.2, 0xc04040, -0.3, 0.12, 1.15));
+        drvG.add(box(0.2, 0.18, 0.2, 0x303030, 0.4, 0.12, 1.15));
+        const t12 = label("+12V", 0.6, "#ff9a9a");
+        t12.position.set(-0.3, 0.5, 0.95);
+        drvG.add(t12);
+        const tg = label("GND", 0.6, "#cfcfcf");
+        tg.position.set(0.4, 0.5, 0.95);
+        drvG.add(tg);
+        const ld = label("L298N", 1.1, "#ffd27a");
+        ld.position.set(0.2, 1.3, 0.6);
+        drvG.add(ld);
+
+        const mkMotor = (z, name) => {
+          const g = grp(4.6, 0.1, z);
+          g.add(box(1.1, 0.55, 0.7, 0xd9a21b, 0, 0.28, 0));
+          const wh = new THREE.Group();
+          wh.position.set(0.8, 0.5, 0);
+          g.add(wh);
+          const disc = cyl(0.5, 0.12, 0x2a2a2e, 0, 0, 0, {}, 32);
+          disc.rotation.z = Math.PI / 2;
+          wh.add(disc);
+          wh.add(box(0.16, 0.1, 0.1, 0xffffff, 0, 0.4, 0));
+          g.add(box(0.1, 0.1, 0.1, 0xc9c9c9, -0.55, 0.3, -0.15));
+          g.add(box(0.1, 0.1, 0.1, 0xc9c9c9, -0.55, 0.3, 0.15));
+          const t = label(name, 1.5, "#ffe2b0");
+          t.position.set(0.2, 1.3, 0);
+          g.add(t);
+          return { g, wh, ang: 0 };
+        };
+        m1 = mkMotor(0.9, "M1 (Y axis)");
+        m2 = mkMotor(1.98, "M2 (X axis)");
+        batG = grp(1.4, 0.1, 3.75);
+        batG.add(box(2.0, 0.6, 1.0, 0x3a3d45, 0, 0.3, 0));
+        batG.add(cyl(0.09, 0.15, 0xc04040, -0.3, 0.68, -0.4));
+        batG.add(cyl(0.09, 0.15, 0x222222, 0.4, 0.68, -0.4));
+        const lbat = label("Battery 7-12 V", 1.6, "#fff");
+        lbat.position.set(0.05, 1.2, 0);
+        batG.add(lbat);
       }
 
       function wire(a, b, h, color) {
@@ -1150,28 +1573,81 @@ void loop() {
         scene.add(m);
         return m;
       }
-      const GB = 4.1;
-      const w =
-        MODE === 1
-          ? {
-              g4: wire([-2.9, 0.22, -1], [-0.25, 0.3, -1], 0.9, 0x8a7bff),
-              btnGnd: wire([0.65, 0.3, -1], [GB, 0.3, -1.1], 0.7, 0xbdbdbd),
-              g18: wire([-2.9, 0.22, 0], [-0.6, 0.3, 0], 0.7, 0xff6a3d),
-              resLed: wire([0.6, 0.3, 0], [1.9, 0.3, 0], 0.5, 0xff6a3d),
-              ledGnd: wire([2.5, 0.3, 0], [GB, 0.3, 0], 0.6, 0xbdbdbd),
-              espGnd: wire([-2.9, 0.22, 1], [GB, 0.3, 1.1], 1.0, 0x8a8a8a),
-            }
-          : {
-              clk: wire([-2.9, 0.22, -1.5], [0.88, 0.3, -1.5], 0.35, 0x8a7bff),
-              dt: wire([-2.9, 0.22, -1.1], [0.88, 0.3, -1.1], 0.35, 0x2fbf8a),
-              sw: wire([-2.9, 0.22, -0.7], [0.88, 0.3, -0.7], 0.35, 0xd08a2f),
-              v33: wire([-2.9, 0.22, -0.3], [0.88, 0.3, -0.3], 0.35, 0xe04848),
-              gnd: wire([-2.9, 0.22, 0.1], [0.88, 0.3, 0.1], 0.35, 0x9a9a9a),
-              g18: wire([-2.9, 0.22, 0.8], [-0.6, 0.3, 0.8], 0.5, 0xff6a3d),
-              resLed: wire([0.6, 0.3, 0.8], [1.9, 0.3, 0.8], 0.5, 0xff6a3d),
-              ledGnd: wire([2.5, 0.3, 0.8], [GB, 0.3, 0.8], 0.6, 0xbdbdbd),
-              gnd2: wire([-2.9, 0.22, 1.3], [GB, 0.3, 1.3], 0.9, 0x8a8a8a),
-            };
+      const GB = 4.1,
+        C_GND = 0x9a9a9a,
+        C_RED = 0xe04848;
+      let w = null;
+      if (MODE === 1)
+        w = {
+          g4: wire([-2.9, 0.22, -1], [-0.25, 0.3, -1], 0.9, 0x8a7bff),
+          btnGnd: wire([0.65, 0.3, -1], [GB, 0.3, -1.1], 0.7, 0xbdbdbd),
+          g18: wire([-2.9, 0.22, 0], [-0.6, 0.3, 0], 0.7, 0xff6a3d),
+          resLed: wire([0.6, 0.3, 0], [1.9, 0.3, 0], 0.5, 0xff6a3d),
+          ledGnd: wire([2.5, 0.3, 0], [GB, 0.3, 0], 0.6, 0xbdbdbd),
+          espGnd: wire([-2.9, 0.22, 1], [GB, 0.3, 1.1], 1.0, 0x8a8a8a),
+        };
+      else if (MODE === 2)
+        w = {
+          clk: wire([-2.9, 0.22, -1.5], [0.88, 0.3, -1.5], 0.35, 0x8a7bff),
+          dt: wire([-2.9, 0.22, -1.1], [0.88, 0.3, -1.1], 0.35, 0x2fbf8a),
+          sw: wire([-2.9, 0.22, -0.7], [0.88, 0.3, -0.7], 0.35, 0xd08a2f),
+          v33: wire([-2.9, 0.22, -0.3], [0.88, 0.3, -0.3], 0.35, C_RED),
+          gnd: wire([-2.9, 0.22, 0.1], [0.88, 0.3, 0.1], 0.35, C_GND),
+          g18: wire([-2.9, 0.22, 0.8], [-0.6, 0.3, 0.8], 0.5, 0xff6a3d),
+          resLed: wire([0.6, 0.3, 0.8], [1.9, 0.3, 0.8], 0.5, 0xff6a3d),
+          ledGnd: wire([2.5, 0.3, 0.8], [GB, 0.3, 0.8], 0.6, 0xbdbdbd),
+          gnd2: wire([-2.9, 0.22, 1.3], [GB, 0.3, 1.3], 0.9, 0x8a8a8a),
+        };
+      else {
+        const S = WX0;
+        const mk = (list, xEnd) =>
+          list.map(([z, col]) =>
+            wire([S, 0.22, z], [xEnd, 0.28, z], 0.25, col),
+          );
+        w = {
+          joy: mk(
+            [
+              [-2.5, 0x8a7bff],
+              [-2.2, 0x2fbf8a],
+              [-1.9, 0xd08a2f],
+              [-1.6, C_RED],
+              [-1.3, C_GND],
+            ],
+            -0.62,
+          ),
+          lcd: mk(
+            [
+              [-0.8, 0x4aa3ff],
+              [-0.5, 0xe0607e],
+              [-0.2, C_RED],
+              [0.1, C_GND],
+            ],
+            -0.62,
+          ),
+          ctl: mk(
+            [
+              [0.6, 0x8a7bff],
+              [0.9, 0x2fbf8a],
+              [1.2, 0x4aa3ff],
+              [1.5, 0xd08a2f],
+              [1.8, 0xe0607e],
+              [2.1, 0xe0653d],
+              [2.4, C_GND],
+            ],
+            0.4,
+          ),
+          motor: [
+            wire([2.5, 0.3, 0.75], [4.05, 0.4, 0.75], 0.2, C_GND),
+            wire([2.5, 0.3, 1.0], [4.05, 0.4, 1.05], 0.2, C_GND),
+            wire([2.5, 0.3, 1.85], [4.05, 0.4, 1.83], 0.2, C_GND),
+            wire([2.5, 0.3, 2.1], [4.05, 0.4, 2.13], 0.2, C_GND),
+          ],
+          pwr: [
+            wire([1.1, 0.3, 2.75], [1.1, 0.8, 3.35], 0.35, C_RED),
+            wire([1.8, 0.3, 2.75], [1.8, 0.8, 3.35], 0.35, 0x555555),
+          ],
+        };
+      }
       scene.traverse((o) => {
         if (o.isMesh) {
           o.castShadow = true;
@@ -1205,116 +1681,165 @@ void loop() {
           },
         });
       }
+      const drawAll = (list) => list.forEach(draw);
 
-      const STEPS =
-        MODE === 1
-          ? [
-              [
-                "قرار دادن برد ESP32 DevKit",
-                "GPIO2 همان LED آبی روی برد است و سیم نمی‌خواهد.",
-                () => appear(esp),
-              ],
-              [
-                "قرار دادن برد‌بُرد (Breadboard)",
-                "محل نصب شستی، مقاومت و LED.",
-                () => appear(bb),
-              ],
-              [
-                "نصب شستی (Push Button)",
-                "با INPUT_PULLUP حالت فشرده = LOW.",
-                () => appear(btn),
-              ],
-              [
-                "نصب مقاومت ۲۲۰ اهم",
-                "جلوگیری از جریان زیاد LED.",
-                () => appear(res),
-              ],
-              [
-                "نصب LED پیشرفت (GPIO18)",
-                "پایه بلند (آند) به سمت مقاومت.",
-                () => appear(led),
-              ],
-              [
-                "سیم‌کشی GPIO4 ← شستی ← GND",
-                "یک سر شستی به GPIO4 و سر دیگر به باس GND.",
-                () => {
-                  draw(w.g4);
-                  draw(w.btnGnd);
-                },
-              ],
-              [
-                "سیم‌کشی GPIO18 ← مقاومت ← LED ← GND",
-                "مسیر LED پیشرفت.",
-                () => {
-                  draw(w.g18);
-                  draw(w.resLed);
-                  draw(w.ledGnd);
-                },
-              ],
-              [
-                "اتصال GND برد و روشن کردن برد",
-                "مدار کامل می‌شود و setup() اجرا می‌شود.",
-                () => {
-                  draw(w.espGnd);
-                  setTimeout(powerOn, 1000);
-                },
-              ],
-            ]
-          : [
-              [
-                "قرار دادن برد ESP32 DevKit",
-                "پایه‌های GPIO32، 33، 25، 18 و همچنین 3V3 و GND استفاده می‌شوند.",
-                () => appear(esp),
-              ],
-              [
-                "قرار دادن برد‌بُرد (Breadboard)",
-                "محل نصب انکودر، مقاومت و LED.",
-                () => appear(bb),
-              ],
-              [
-                "نصب انکودر KY-040",
-                "پنج پایه: CLK، DT، SW، + و GND؛ دسته‌ی چرخان همراه با دکمه‌ی فشاری.",
-                () => appear(encG),
-              ],
-              [
-                "نصب مقاومت ۲۲۰ اهم",
-                "محافظ LED نشانگر اجرا.",
-                () => appear(res),
-              ],
-              [
-                "نصب LED نشانگر اجرا (GPIO18)",
-                "هنگام اجرای برنامه روشن می‌شود.",
-                () => appear(led),
-              ],
-              [
-                "سیگنال‌ها: CLK ← GPIO32، DT ← GPIO33، SW ← GPIO25",
-                "هر سه ورودی با INPUT_PULLUP خوانده می‌شوند.",
-                () => {
-                  draw(w.clk);
-                  draw(w.dt);
-                  draw(w.sw);
-                },
-              ],
-              [
-                "تغذیه انکودر: + ← 3V3 و GND ← GND",
-                "برق ماژول انکودر.",
-                () => {
-                  draw(w.v33);
-                  draw(w.gnd);
-                },
-              ],
-              [
-                "مسیر LED: GPIO18 ← مقاومت ← LED ← GND و روشن کردن برد",
-                "مدار کامل می‌شود و setup() اجرا می‌شود.",
-                () => {
-                  draw(w.g18);
-                  draw(w.resLed);
-                  draw(w.ledGnd);
-                  draw(w.gnd2);
-                  setTimeout(powerOn, 1100);
-                },
-              ],
-            ];
+      const STEPS = [
+        null,
+        [
+          [
+            "قرار دادن برد ESP32 DevKit",
+            "GPIO2 همان LED آبی روی برد است و سیم نمی‌خواهد.",
+            () => appear(esp),
+          ],
+          [
+            "قرار دادن برد‌بُرد (Breadboard)",
+            "محل نصب شستی، مقاومت و LED.",
+            () => appear(bb),
+          ],
+          [
+            "نصب شستی (Push Button)",
+            "با INPUT_PULLUP حالت فشرده = LOW.",
+            () => appear(btn),
+          ],
+          [
+            "نصب مقاومت ۲۲۰ اهم",
+            "جلوگیری از جریان زیاد LED.",
+            () => appear(res),
+          ],
+          [
+            "نصب LED پیشرفت (GPIO18)",
+            "پایه بلند (آند) به سمت مقاومت.",
+            () => appear(led),
+          ],
+          [
+            "سیم‌کشی GPIO4 ← شستی ← GND",
+            "یک سر شستی به GPIO4 و سر دیگر به باس GND.",
+            () => {
+              draw(w.g4);
+              draw(w.btnGnd);
+            },
+          ],
+          [
+            "سیم‌کشی GPIO18 ← مقاومت ← LED ← GND",
+            "مسیر LED پیشرفت.",
+            () => {
+              draw(w.g18);
+              draw(w.resLed);
+              draw(w.ledGnd);
+            },
+          ],
+          [
+            "اتصال GND برد و روشن کردن برد",
+            "مدار کامل می‌شود و setup() اجرا می‌شود.",
+            () => {
+              draw(w.espGnd);
+              setTimeout(powerOn, 1000);
+            },
+          ],
+        ],
+        [
+          [
+            "قرار دادن برد ESP32 DevKit",
+            "پایه‌های GPIO32، 33، 25، 18 و همچنین 3V3 و GND استفاده می‌شوند.",
+            () => appear(esp),
+          ],
+          [
+            "قرار دادن برد‌بُرد (Breadboard)",
+            "محل نصب انکودر، مقاومت و LED.",
+            () => appear(bb),
+          ],
+          [
+            "نصب انکودر KY-040",
+            "پنج پایه: CLK، DT، SW، + و GND؛ دسته‌ی چرخان همراه با دکمه‌ی فشاری.",
+            () => appear(encG),
+          ],
+          ["نصب مقاومت ۲۲۰ اهم", "محافظ LED نشانگر اجرا.", () => appear(res)],
+          [
+            "نصب LED نشانگر اجرا (GPIO18)",
+            "هنگام اجرای برنامه روشن می‌شود.",
+            () => appear(led),
+          ],
+          [
+            "سیگنال‌ها: CLK ← GPIO32، DT ← GPIO33، SW ← GPIO25",
+            "هر سه ورودی با INPUT_PULLUP خوانده می‌شوند.",
+            () => {
+              draw(w.clk);
+              draw(w.dt);
+              draw(w.sw);
+            },
+          ],
+          [
+            "تغذیه انکودر: + ← 3V3 و GND ← GND",
+            "برق ماژول انکودر.",
+            () => {
+              draw(w.v33);
+              draw(w.gnd);
+            },
+          ],
+          [
+            "مسیر LED: GPIO18 ← مقاومت ← LED ← GND و روشن کردن برد",
+            "مدار کامل می‌شود و setup() اجرا می‌شود.",
+            () => {
+              draw(w.g18);
+              draw(w.resLed);
+              draw(w.ledGnd);
+              draw(w.gnd2);
+              setTimeout(powerOn, 1100);
+            },
+          ],
+        ],
+        [
+          [
+            "قرار دادن برد ESP32 DevKit",
+            "GPIO34 و 35 فقط ورودی هستند و برای خواندن آنالوگ جوی‌استیک مناسب‌اند.",
+            () => appear(esp),
+          ],
+          [
+            "نصب ماژول جوی‌استیک",
+            "دو پتانسیومتر (VRx و VRy) و یک شستی (SW).",
+            () => appear(joyG),
+          ],
+          [
+            "نصب LCD ۱۶×۲ با ماژول I2C",
+            "آدرس 0x27؛ پایه‌ها SDA و SCL و تغذیه.",
+            () => appear(lcdG),
+          ],
+          [
+            "نصب درایور موتور L298N",
+            "ENA و ENB سرعت (PWM) و IN1 تا IN4 جهت چرخش را تعیین می‌کنند.",
+            () => appear(drvG),
+          ],
+          [
+            "نصب دو موتور DC و باتری",
+            "M1 محور Y و M2 محور X؛ باتری ۷ تا ۱۲ ولت.",
+            () => {
+              appear(m1.g);
+              appear(m2.g);
+              appear(batG);
+            },
+          ],
+          [
+            "سیم‌کشی جوی‌استیک",
+            "VRx ← GPIO34، VRy ← GPIO35، SW ← GPIO27، VCC ← 3V3 و GND.",
+            () => drawAll(w.joy),
+          ],
+          [
+            "سیم‌کشی LCD",
+            "SDA ← GPIO21، SCL ← GPIO22، VCC ← VIN (5V) و GND.",
+            () => drawAll(w.lcd),
+          ],
+          [
+            "سیم‌کشی L298N، موتورها و باتری و روشن کردن برد",
+            "ENA/IN1/IN2/IN3/IN4/ENB به GPIO ها، خروجی‌ها به موتورها و باتری به ورودی توان.",
+            () => {
+              drawAll(w.ctl);
+              drawAll(w.motor);
+              drawAll(w.pwr);
+              setTimeout(powerOn, 1300);
+            },
+          ],
+        ],
+      ][MODE];
       let stepIdx = 0,
         autoTimer = null;
       const stepList = document.getElementById("stepList");
@@ -1358,10 +1883,14 @@ void loop() {
         vm = null;
       const events = [],
         samples = [];
-      const evtTime = () =>
-        MODE === 2 ? bootRef.t + P2.ms : performance.now();
+      const T = { ms: 0 };
+      const evtTime = () => (MODE !== 1 ? bootRef.t + T.ms : performance.now());
+      let note = { text: "", until: 0 };
+      const say = (text) => {
+        note = { text, until: performance.now() + 2800 };
+      };
 
-      /* ================= بخش ۱: شبیه‌سازی قفل کودک ================= */
+      /* ================= بخش ۱: قفل کودک ================= */
       const HOLD = 3000,
         DEB = 30;
       const holdBtn = document.getElementById("hold");
@@ -1502,7 +2031,36 @@ void loop() {
         });
       }
 
-      /* ================= بخش ۲: شبیه‌سازی انتخابگر برنامه ================= */
+      /* ================= دکمه‌ی مشترک بخش ۲ و ۳ (با نوسان تماس) ================= */
+      let physSw = false,
+        swBounceUntil = 0;
+      const swAt = (v) =>
+        bounceChk.checked && v < swBounceUntil
+          ? Math.random() < 0.5
+            ? 0
+            : 1
+          : physSw
+            ? 0
+            : 1;
+      const pushBtn = document.getElementById(MODE === 3 ? "sw3" : "push");
+      function setSw(p) {
+        if (p === physSw) return;
+        physSw = p;
+        swBounceUntil = T.ms + 20;
+        pushBtn.classList.toggle("down", p);
+        if (!powered) {
+          log("دکمه فشرده شد، اما برد هنوز روشن نیست.", "warn");
+          return;
+        }
+        const pn = MODE === 2 ? "دکمه انکودر" : "دکمه SW جوی‌استیک",
+          pin = MODE === 2 ? "GPIO25" : "GPIO27";
+        log(
+          p ? `${pn} فشرده شد → ${pin} = LOW` : `${pn} رها شد → ${pin} = HIGH`,
+          "dim",
+        );
+      }
+
+      /* ================= بخش ۲: انتخابگر برنامه ================= */
       const PROGS = [
         { n: "Cotton", s: 20 },
         { n: "Quick", s: 8 },
@@ -1514,16 +2072,9 @@ void loop() {
       const ENC = [0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0];
       const SEQ = { 1: [1, 0, 2, 3], "-1": [2, 0, 1, 3] };
       const PH = 40;
-      const P2 = { ms: 0 };
       const enc = { queue: [], cur: null };
-      let physSw = false,
-        swBounceUntil = 0,
-        knobAngle = 0,
-        knobTarget = 0,
-        note = { text: "", until: 0 };
-      const say = (text) => {
-        note = { text, until: performance.now() + 2800 };
-      };
+      let knobAngle = 0,
+        knobTarget = 0;
 
       function encAB(v) {
         if (!enc.cur && enc.queue.length)
@@ -1538,31 +2089,6 @@ void loop() {
           return SEQ[enc.cur.dir][k];
         }
         return 3;
-      }
-      const swAt = (v) =>
-        bounceChk.checked && v < swBounceUntil
-          ? Math.random() < 0.5
-            ? 0
-            : 1
-          : physSw
-            ? 0
-            : 1;
-      const pushBtn = document.getElementById("push");
-      function setSw(p) {
-        if (p === physSw) return;
-        physSw = p;
-        swBounceUntil = P2.ms + 20;
-        pushBtn.classList.toggle("down", p);
-        if (!powered) {
-          log("دکمه فشرده شد، اما برد هنوز روشن نیست.", "warn");
-          return;
-        }
-        log(
-          p
-            ? "دکمه انکودر فشرده شد → GPIO25 = LOW"
-            : "دکمه انکودر رها شد → GPIO25 = HIGH",
-          "dim",
-        );
       }
       function rotate(dir) {
         if (!powered || MODE !== 2) return;
@@ -1583,7 +2109,7 @@ void loop() {
       }
       function startProgram() {
         vm.running = true;
-        vm.runStart = P2.ms;
+        vm.runStart = T.ms;
         vm.lastPrint = 0;
         pin18 = 1;
         hi("startFn", 900);
@@ -1601,7 +2127,7 @@ void loop() {
         printSelected();
       }
       function showProgress() {
-        const elapsed = Math.floor((P2.ms - vm.runStart) / 1000),
+        const elapsed = Math.floor((T.ms - vm.runStart) / 1000),
           total = PROGS[vm.sel].s;
         const filled = map(constrain(elapsed, 0, total), 0, total, 0, 10);
         hi("showFn", 500);
@@ -1638,7 +2164,7 @@ void loop() {
         printSelected();
       }
       function loop2() {
-        const ms = P2.ms;
+        const ms = T.ms;
         hi("read", 90);
         const newAB = encAB(ms);
         vm.ab = newAB;
@@ -1693,57 +2219,297 @@ void loop() {
       }
       function sample2() {
         samples.push({
-          t: bootRef.t + P2.ms,
+          t: bootRef.t + T.ms,
           clk: (vm.ab >> 1) & 1,
           dt: vm.ab & 1,
           sw: vm.sw,
           enc: (vm.encSum + 4) / 8,
           led: pin18,
           prog: vm.running
-            ? Math.min(1, (P2.ms - vm.runStart) / (PROGS[vm.sel].s * 1000))
+            ? Math.min(1, (T.ms - vm.runStart) / (PROGS[vm.sel].s * 1000))
             : 0,
         });
       }
       function tick2() {
         const target = Math.floor(performance.now() - bootRef.t);
         let n = 0;
-        while (P2.ms < target && n < 60) {
-          P2.ms++;
+        while (T.ms < target && n < 60) {
+          T.ms++;
           loop2();
-          if (P2.ms % 4 === 0) sample2();
+          if (T.ms % 4 === 0) sample2();
           n++;
         }
-        if (P2.ms < target - 60) P2.ms = target;
+        if (T.ms < target - 60) T.ms = target;
       }
 
-      /* ================= روشن شدن، ورودی‌ها ================= */
+      /* ================= بخش ۳: جوی‌استیک و دو موتور ================= */
+      const DEADZONE = 200,
+        MIN_DUTY = 70;
+      const stick = { x: 0, y: 0 };
+      let padActive = false;
+      const keys3 = {};
+      const offsEl = document.getElementById("offs"),
+        offsV = document.getElementById("offsV");
+      offsEl.oninput = () => {
+        offsV.textContent = offsEl.value;
+      };
+      const adcOne = (axis) =>
+        constrain(
+          Math.round(
+            2048 +
+              +offsEl.value +
+              (axis === "x" ? stick.x : stick.y) * 2047 +
+              (Math.random() * 12 - 6),
+          ),
+          0,
+          4095,
+        );
+      function readAvg(axis) {
+        let sum = 0;
+        for (let i = 0; i < 8; i++) sum += adcOne(axis);
+        return Math.trunc(sum / 8);
+      }
+      function toSpeed(raw, center) {
+        const diff = raw - center;
+        if (Math.abs(diff) < DEADZONE) return 0;
+        let s;
+        if (diff > 0) s = map(diff, DEADZONE, 4095 - center, 1, 100);
+        else s = -map(-diff, DEADZONE, center, 1, 100);
+        return constrain(s, -100, 100);
+      }
+      const dirText = (s) => (s > 0 ? "CW" : s < 0 ? "CCW" : "STOP");
+      function driveMotor(id, speed) {
+        const m = vm.m[id];
+        if (speed > 0) {
+          m.in1 = 1;
+          m.in2 = 0;
+        } else if (speed < 0) {
+          m.in1 = 0;
+          m.in2 = 1;
+        } else {
+          m.in1 = 0;
+          m.in2 = 0;
+        }
+        m.duty = speed === 0 ? 0 : map(Math.abs(speed), 1, 100, MIN_DUTY, 255);
+        m.speed = speed;
+      }
+      function lcdClear() {
+        vm.lcd = [" ".repeat(16), " ".repeat(16)];
+      }
+      function lcdPrint(col, row, text) {
+        const a = vm.lcd[row].split("");
+        for (let i = 0; i < text.length; i++)
+          if (col + i < 16) a[col + i] = text[i];
+        vm.lcd[row] = a.join("");
+      }
+      function showMotor(row, id, speed) {
+        const buf =
+          `M${id} ${dirText(speed).padEnd(4)} ${String(Math.abs(speed)).padStart(3)}% `.slice(
+            0,
+            16,
+          );
+        lcdPrint(0, row, buf);
+        hi("showFn", 300);
+      }
+      function setup3() {
+        hi("setup", 1500);
+        vm = {
+          ready: false,
+          cx: 2048,
+          cy: 2048,
+          estop: false,
+          lastBtn: 1,
+          lastBtnTime: 0,
+          lastLcd: 0,
+          sw: 1,
+          rawX: 2048,
+          rawY: 2048,
+          m: [
+            null,
+            { in1: 0, in2: 0, duty: 0, speed: 0 },
+            { in1: 0, in2: 0, duty: 0, speed: 0 },
+          ],
+          lcd: null,
+          ls1: 0,
+          ls2: 0,
+          lastSpeedLog: 0,
+        };
+        lcdClear();
+        lcdPrint(0, 0, "Calibrating...");
+        lcdPrint(0, 1, "Release stick");
+        samples.length = 0;
+        events.length = 0;
+        pin2 = 0;
+        pin18 = 0;
+        log(
+          "LCD: «Calibrating… Release stick» — جوی‌استیک را رها کنید (۱ ثانیه)",
+          "sys",
+        );
+      }
+      function finishCalib() {
+        vm.cx = readAvg("x");
+        vm.cy = readAvg("y");
+        log(`Center X=${vm.cx} Y=${vm.cy}`, "serial");
+        lcdClear();
+        vm.ready = true;
+        hi("calib", 1500);
+        hi("readAvgFn", 900);
+        say(
+          `مرکز جوی‌استیک ذخیره شد: X=${vm.cx} و Y=${vm.cy}. از این به بعد سرعت نسبت به این مرکز حساب می‌شود.`,
+        );
+      }
+      function loop3() {
+        const ms = T.ms;
+        hi("joy", 90);
+        hi("drive", 90);
+        const sw = swAt(ms);
+        vm.sw = sw;
+        if (sw !== vm.lastBtn && ms - vm.lastBtnTime > 40) {
+          vm.lastBtnTime = ms;
+          vm.lastBtn = sw;
+          hi("btn", 400);
+          if (sw === 0) {
+            vm.estop = !vm.estop;
+            hi("estop", 700);
+            log(vm.estop ? "EMERGENCY STOP" : "RESUMED", "serial");
+            events.push({ t: evtTime(), s: vm.estop ? "E-STOP" : "RESUME" });
+            say(
+              vm.estop
+                ? "توقف اضطراری فعال شد؛ سرعت هر دو موتور صفر می‌شود."
+                : "ادامه‌ی کار؛ موتورها دوباره از جوی‌استیک فرمان می‌گیرند.",
+            );
+          }
+        }
+        vm.rawY = readAvg("y");
+        vm.rawX = readAvg("x");
+        let s1 = toSpeed(vm.rawY, vm.cy),
+          s2 = toSpeed(vm.rawX, vm.cx);
+        if (s1 !== 0 || s2 !== 0) {
+          hi("toSpeedFn", 150);
+          hi("driveFn", 150);
+        }
+        if (vm.estop) {
+          s1 = 0;
+          s2 = 0;
+          hi("stopOv", 200);
+        }
+        driveMotor(1, s1);
+        driveMotor(2, s2);
+        if ((s1 !== vm.ls1 || s2 !== vm.ls2) && ms - vm.lastSpeedLog > 200) {
+          vm.ls1 = s1;
+          vm.ls2 = s2;
+          vm.lastSpeedLog = ms;
+          log(
+            `M1 ${dirText(s1)} ${Math.abs(s1)}% (duty ${vm.m[1].duty}/255) · M2 ${dirText(s2)} ${Math.abs(s2)}% (duty ${vm.m[2].duty}/255)`,
+            "dim",
+          );
+        }
+        if (ms - vm.lastLcd >= 100) {
+          vm.lastLcd = ms;
+          hi("lcdUp", 200);
+          if (vm.estop) {
+            lcdPrint(0, 0, "!! STOPPED !! ");
+            lcdPrint(0, 1, "Press SW resume ");
+          } else {
+            showMotor(0, 1, s1);
+            showMotor(1, 2, s2);
+          }
+        }
+      }
+      function sample3() {
+        samples.push({
+          t: bootRef.t + T.ms,
+          vrx: vm.rawX / 4095,
+          vry: vm.rawY / 4095,
+          s1: (vm.m[1].speed + 100) / 200,
+          s2: (vm.m[2].speed + 100) / 200,
+          d1: vm.m[1].duty / 255,
+          d2: vm.m[2].duty / 255,
+        });
+      }
+      function tick3() {
+        const target = Math.floor(performance.now() - bootRef.t);
+        let n = 0;
+        while (T.ms < target && n < 60) {
+          T.ms++;
+          if (!vm.ready) {
+            hi("calib", 100);
+            if (T.ms >= 1000) finishCalib();
+          } else loop3();
+          if (T.ms % 20 === 0 && vm.ready) sample3();
+          n++;
+        }
+        if (T.ms < target - 60) T.ms = target;
+      }
+      const pad = document.getElementById("pad"),
+        stickEl = document.getElementById("stick");
+      function syncKeys() {
+        if (!padActive) {
+          stick.x = (keys3.ArrowRight ? 1 : 0) - (keys3.ArrowLeft ? 1 : 0);
+          stick.y = (keys3.ArrowDown ? 1 : 0) - (keys3.ArrowUp ? 1 : 0);
+        }
+      }
+      function padMove(e) {
+        const r = pad.getBoundingClientRect();
+        stick.x = constrain(
+          ((e.clientX - r.left) / r.width - 0.5) / 0.44,
+          -1,
+          1,
+        );
+        stick.y = constrain(
+          ((e.clientY - r.top) / r.height - 0.5) / 0.44,
+          -1,
+          1,
+        );
+      }
+      pad.addEventListener("pointerdown", (e) => {
+        padActive = true;
+        pad.setPointerCapture(e.pointerId);
+        padMove(e);
+      });
+      pad.addEventListener("pointermove", (e) => {
+        if (padActive) padMove(e);
+      });
+      const padEnd = () => {
+        padActive = false;
+        stick.x = 0;
+        stick.y = 0;
+        syncKeys();
+      };
+      pad.addEventListener("pointerup", padEnd);
+      pad.addEventListener("pointercancel", padEnd);
+
+      /* ================= روشن شدن و ورودی‌ها ================= */
+      function bootSetup() {
+        if (MODE === 1) setup1();
+        else if (MODE === 2) setup2();
+        else setup3();
+      }
       function powerOn() {
         powered = true;
         bootRef.on = true;
         bootRef.t = performance.now();
-        P2.ms = 0;
+        T.ms = 0;
         log("--- برق وصل شد (ESP32 boot) ---", "sys");
-        if (MODE === 1) setup1();
-        else setup2();
+        bootSetup();
         holdBtn.disabled = false;
         document.getElementById("power").disabled = false;
         document.getElementById("wipe").disabled = false;
-        ["ccw", "cw", "push"].forEach(
+        ["ccw", "cw", "push", "sw3"].forEach(
           (id) => (document.getElementById(id).disabled = false),
         );
       }
       document.getElementById("power").onclick = () => {
         log("--- قطع برق ---", "warn");
         bootRef.t = performance.now();
-        P2.ms = 0;
+        T.ms = 0;
         log(
           MODE === 1
             ? "--- وصل برق (مقدار قفل از Flash خوانده می‌شود) ---"
             : "--- وصل برق (ESP32 دوباره بوت می‌شود) ---",
           "sys",
         );
-        if (MODE === 1) setup1();
-        else setup2();
+        bootSetup();
       };
       document.getElementById("wipe").onclick = () => {
         flash.putBool(false);
@@ -1779,6 +2545,12 @@ void loop() {
       };
 
       addEventListener("keydown", (e) => {
+        if (MODE === 3 && e.code.startsWith("Arrow")) {
+          e.preventDefault();
+          keys3[e.code] = true;
+          syncKeys();
+          return;
+        }
         if (!powered) return;
         if (MODE === 1 && e.code === "Space" && !e.repeat) {
           e.preventDefault();
@@ -1793,22 +2565,30 @@ void loop() {
             e.preventDefault();
             rotate(-1);
           }
-          if ((e.code === "Enter" || e.code === "Space") && !e.repeat) {
-            e.preventDefault();
-            setSw(true);
-          }
+        }
+        if (
+          MODE >= 2 &&
+          (e.code === "Enter" || e.code === "Space") &&
+          !e.repeat
+        ) {
+          e.preventDefault();
+          setSw(true);
         }
       });
       addEventListener("keyup", (e) => {
+        if (MODE === 3 && e.code.startsWith("Arrow")) {
+          keys3[e.code] = false;
+          syncKeys();
+        }
         if (MODE === 1 && e.code === "Space") setPhysical(false);
-        if (MODE === 2 && (e.code === "Enter" || e.code === "Space"))
+        if (MODE >= 2 && (e.code === "Enter" || e.code === "Space"))
           setSw(false);
       });
       const ray = new THREE.Raycaster(),
         mouse = new THREE.Vector2();
       let grabbing = false;
       renderer.domElement.addEventListener("pointerdown", (e) => {
-        if (!powered) return;
+        if (!powered || MODE === 3) return;
         const r = renderer.domElement.getBoundingClientRect();
         mouse.set(
           ((e.clientX - r.left) / r.width) * 2 - 1,
@@ -1838,12 +2618,15 @@ void loop() {
       const prog = document.getElementById("prog"),
         stageEl = document.getElementById("stage"),
         vars = document.getElementById("vars");
-      const progList = document.getElementById("progList");
+      const progList = document.getElementById("progList"),
+        lcdEl = document.getElementById("lcd");
       if (MODE === 2)
         progList.innerHTML = PROGS.map(
           (p, i) =>
             `<div class="pg" id="pg${i}"><i></i><span>${i + 1}. ${p.n}</span><em>${p.s} s</em></div>`,
         ).join("");
+      const table = (rows) =>
+        rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
       function panel() {
         if (!powered || !vm) return;
         if (MODE === 1) {
@@ -1862,7 +2645,7 @@ void loop() {
             st = `نگه داشتن دکمه: ${held} ms از ${HOLD} ms — چشمک سریع‌تر می‌شود`;
           else if (physical) st = "در حال debounce (۳۰ms ثبات لازم است)…";
           stageEl.textContent = st;
-          vars.innerHTML = [
+          vars.innerHTML = table([
             ["lockState", vm.lock],
             ["stableBtn", vm.stable],
             ["lastRawBtn", vm.lastRaw],
@@ -1870,10 +2653,8 @@ void loop() {
             ["progressLedOn", vm.progOn],
             ["held (ms)", held],
             ["millis()", millis()],
-          ]
-            .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
-            .join("");
-        } else {
+          ]);
+        } else if (MODE === 2) {
           const locked = flash.getBool();
           const p = PROGS[vm.sel];
           lockChip.textContent = `${locked ? "🔒" : "🔓"} ${p.n}${vm.running ? " ▶" : ""}`;
@@ -1888,7 +2669,7 @@ void loop() {
             el.classList.toggle("sel", i === vm.sel);
             el.firstChild.style.width =
               (i === vm.sel && vm.running
-                ? Math.min(100, (P2.ms - vm.runStart) / (q.s * 10))
+                ? Math.min(100, (T.ms - vm.runStart) / (q.s * 10))
                 : 0) + "%";
           });
           stageEl.textContent = enc.cur
@@ -1896,48 +2677,88 @@ void loop() {
             : vm.running
               ? `در حال اجرا: ${p.n}`
               : "منتظر چرخش دسته یا فشردن دکمه";
-          vars.innerHTML = [
+          vars.innerHTML = table([
             ["selected", vm.sel],
             ["running", vm.running],
             ["encSum", vm.encSum],
             ["oldAB", vm.oldAB.toString(2).padStart(4, "0")],
             ["lastBtn", vm.lastBtn ? "HIGH" : "LOW"],
             ["isLocked()", locked],
-            ["millis()", P2.ms],
-          ]
-            .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
-            .join("");
+            ["millis()", T.ms],
+          ]);
+        } else {
+          const a = vm.m[1],
+            b = vm.m[2];
+          lockChip.textContent = vm.estop
+            ? "🛑 EMERGENCY STOP"
+            : `M1 ${dirText(a.speed)} ${Math.abs(a.speed)}% · M2 ${dirText(b.speed)} ${Math.abs(b.speed)}%`;
+          lockChip.style.borderColor = vm.estop ? "#ff6a6a" : "#2c3a6e";
+          pinChip.textContent = `ENA duty=${a.duty} · ENB duty=${b.duty} · IN1-4=${a.in1}${a.in2}${b.in1}${b.in2}`;
+          lcdEl.textContent = vm.lcd.join("\n");
+          stageEl.textContent = !vm.ready
+            ? "کالیبراسیون… جوی‌استیک را رها کنید"
+            : vm.estop
+              ? "توقف اضطراری فعال است"
+              : a.speed === 0 && b.speed === 0
+                ? "هر دو موتور متوقف (ناحیه‌ی مرده)"
+                : "در حال راندن موتورها";
+          vars.innerHTML = table([
+            ["centerX / centerY", `${vm.cx} / ${vm.cy}`],
+            ["VRx raw (GPIO34)", vm.rawX],
+            ["VRy raw (GPIO35)", vm.rawY],
+            ["speed1 (M1)", a.speed],
+            ["speed2 (M2)", b.speed],
+            ["duty ENA / ENB", `${a.duty} / ${b.duty}`],
+            ["IN1 IN2 | IN3 IN4", `${a.in1}${a.in2} | ${b.in1}${b.in2}`],
+            ["emergencyStop", vm.estop],
+            ["millis()", T.ms],
+          ]);
         }
       }
 
       /* ================= نمودار زمانی ================= */
       const dg = document.getElementById("diag"),
         dctx = dg.getContext("2d");
-      const WIN = MODE === 1 ? 10000 : 5000,
-        NOWF = MODE === 1 ? 0.65 : 0.9;
+      const WIN = [0, 10000, 5000, 8000][MODE],
+        NOWF = [0, 0.65, 0.9, 0.9][MODE];
       function prune() {
         const t = performance.now(),
           keep = WIN * NOWF + 300;
         while (samples.length && t - samples[0].t > keep) samples.shift();
         while (events.length && t - events[0].t > keep) events.shift();
       }
-      const LANES =
-        MODE === 1
-          ? [
-              ["GPIO4 raw", "raw", "#b9b0ff", true],
-              ["Debounced", "st", "#7bd88f", true],
-              ["Held 0→3 s", "held", "#ffc43c", false],
-              ["GPIO18 LED", "p18", "#ff6a3d", true],
-              ["GPIO2 LED", "p2", "#6fa0ff", true],
-            ]
-          : [
-              ["CLK (GPIO32)", "clk", "#b9b0ff", true],
-              ["DT (GPIO33)", "dt", "#2fbf8a", true],
-              ["SW (GPIO25)", "sw", "#f0b060", true],
-              ["encSum −4…+4", "enc", "#ffffff", false],
-              ["RUN LED", "led", "#ff6a3d", true],
-              ["Progress", "prog", "#ffc43c", false],
-            ];
+      const LANES = [
+        null,
+        [
+          ["GPIO4 raw", "raw", "#b9b0ff", true],
+          ["Debounced", "st", "#7bd88f", true],
+          ["Held 0→3 s", "held", "#ffc43c", false],
+          ["GPIO18 LED", "p18", "#ff6a3d", true],
+          ["GPIO2 LED", "p2", "#6fa0ff", true],
+        ],
+        [
+          ["CLK (GPIO32)", "clk", "#b9b0ff", true],
+          ["DT (GPIO33)", "dt", "#2fbf8a", true],
+          ["SW (GPIO25)", "sw", "#f0b060", true],
+          ["encSum −4…+4", "enc", "#ffffff", false],
+          ["RUN LED", "led", "#ff6a3d", true],
+          ["Progress", "prog", "#ffc43c", false],
+        ],
+        [
+          ["VRx (GPIO34)", "vrx", "#b9b0ff", false],
+          ["VRy (GPIO35)", "vry", "#2fbf8a", false],
+          ["M1 speed %", "s1", "#ffc43c", false],
+          ["M2 speed %", "s2", "#f0b060", false],
+          ["ENA duty", "d1", "#6fb0ff", false],
+          ["ENB duty", "d2", "#ff6a3d", false],
+        ],
+      ][MODE];
+      const DIAG_TITLE = [
+        "",
+        "Timing diagram — live signals vs time",
+        "Quadrature timing diagram — encoder signals vs time (CLK / DT)",
+        "Joystick ADC → speed → PWM duty (0 = low, 1 = full scale; mid = center / stop)",
+      ][MODE];
       function drawDiag() {
         const r = dg.getBoundingClientRect(),
           dpr = devicePixelRatio || 1;
@@ -1958,13 +2779,7 @@ void loop() {
         c.textBaseline = "middle";
         c.fillStyle = "#9fb0ff";
         c.textAlign = "left";
-        c.fillText(
-          MODE === 1
-            ? "Timing diagram — live signals vs time"
-            : "Quadrature timing diagram — encoder signals vs time (CLK / DT)",
-          8,
-          11,
-        );
+        c.fillText(DIAG_TITLE, 8, 11);
         if (!powered || !vm) {
           c.fillStyle = "#5c6890";
           c.textAlign = "center";
@@ -2070,9 +2885,34 @@ void loop() {
       }
       new ResizeObserver(resize).observe(view);
       resize();
+      let lastT = performance.now(),
+        lcdKey = "";
+      function drawLcd3D() {
+        const lines2 = vm ? vm.lcd : null;
+        const key = lines2 ? lines2.join("|") : "off";
+        if (key === lcdKey) return;
+        lcdKey = key;
+        const g = lcdCv.getContext("2d");
+        g.fillStyle = lines2 ? "#86b134" : "#2a3a1a";
+        g.fillRect(0, 0, 512, 128);
+        if (lines2) {
+          g.font = "bold 46px Consolas,monospace";
+          g.fillStyle = "#1d2b0a";
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          lines2.forEach((row, r) =>
+            [...row].forEach((ch, cI) => {
+              if (ch !== " ") g.fillText(ch, cI * 32 + 16, r * 64 + 34);
+            }),
+          );
+        }
+        lcdTex.needsUpdate = true;
+      }
       function frame() {
         requestAnimationFrame(frame);
-        const t = performance.now();
+        const t = performance.now(),
+          dt = (t - lastT) / 1000;
+        lastT = t;
         for (let i = anims.length - 1; i >= 0; i--) {
           const a = anims[i],
             e = Math.min(1, (t - a.t0) / a.d);
@@ -2083,18 +2923,33 @@ void loop() {
           if (MODE === 1) {
             loop1();
             sample1();
-          } else tick2();
+          } else if (MODE === 2) tick2();
+          else tick3();
           prune();
         }
         if (MODE === 1) btn.userData.cap.position.y = physical ? 0.2 : 0.3;
-        else {
+        else if (MODE === 2) {
           knobAngle += (knobTarget - knobAngle) * 0.25;
           knob.rotation.y = knobAngle;
           knob.position.y = physSw ? 0.42 : 0.5;
+        } else {
+          stickG.rotation.z = -stick.x * 0.5;
+          stickG.rotation.x = stick.y * 0.5;
+          stickEl.style.left = 50 + stick.x * 44 + "%";
+          stickEl.style.top = 50 + stick.y * 44 + "%";
+          [m1, m2].forEach((m, i) => {
+            const d = vm ? vm.m[i + 1] : null;
+            if (d && d.duty > 0)
+              m.ang += (d.speed > 0 ? 1 : -1) * (d.duty / 255) * 14 * dt;
+            m.wh.rotation.x = m.ang;
+          });
+          drawLcd3D();
         }
-        ledMat.emissive.setHex(pin18 ? 0xff2020 : 0x000000);
-        ledMat.emissiveIntensity = pin18 ? 2.2 : 0;
-        ledLight.intensity = pin18 ? 6 : 0;
+        if (ledMat) {
+          ledMat.emissive.setHex(pin18 ? 0xff2020 : 0x000000);
+          ledMat.emissiveIntensity = pin18 ? 2.2 : 0;
+          ledLight.intensity = pin18 ? 6 : 0;
+        }
         onboard.material.color.setHex(pin2 ? 0x6fa0ff : 0x1b2a66);
         onboard.material.emissive.setHex(pin2 ? 0x2a60ff : 0x000000);
         panel();
@@ -2129,13 +2984,25 @@ void loop() {
             return "دکمه پیش از ۳ ثانیه رها شد؛ هیچ تغییری در حالت قفل ایجاد نمی‌شود.";
           return `برد روشن است و حالت فعلی «${vm.lock ? "قفل" : "باز"}» است. برای تغییر، دکمه را ۳ ثانیه نگه دارید.`;
         }
-        const p = PROGS[vm.sel];
-        if (enc.cur)
-          return `انکودر در حال چرخش ${enc.cur.dir > 0 ? "راست" : "چپ"} است؛ CLK و DT با اختلاف فاز عوض می‌شوند و ENC_TABLE هر گام را ${enc.cur.dir > 0 ? "+1" : "−1"} می‌شمارد (encSum = ${vm.encSum}).`;
+        if (MODE === 2) {
+          const p = PROGS[vm.sel];
+          if (enc.cur)
+            return `انکودر در حال چرخش ${enc.cur.dir > 0 ? "راست" : "چپ"} است؛ CLK و DT با اختلاف فاز عوض می‌شوند و ENC_TABLE هر گام را ${enc.cur.dir > 0 ? "+1" : "−1"} می‌شمارد (encSum = ${vm.encSum}).`;
+          if (performance.now() < note.until) return note.text;
+          if (vm.running)
+            return `برنامه‌ی «${p.n}» در حال اجرا: ${Math.floor((T.ms - vm.runStart) / 1000)} از ${p.s} ثانیه؛ LED نشانگر روشن است و چرخش دسته نادیده گرفته می‌شود.`;
+          return `برنامه‌ی انتخاب‌شده: «${p.n}» (${p.s} ثانیه). دسته را بچرخانید تا برنامه عوض شود و با فشردن دکمه شروع کنید.`;
+        }
+        const a = vm.m[1],
+          b = vm.m[2];
+        if (!vm.ready)
+          return "در حال کالیبراسیون: ۱ ثانیه صبر می‌کند تا جوی‌استیک رها باشد، سپس میانگین ۸ نمونه ADC هر محور را به‌عنوان مرکز ذخیره می‌کند.";
         if (performance.now() < note.until) return note.text;
-        if (vm.running)
-          return `برنامه‌ی «${p.n}» در حال اجرا: ${Math.floor((P2.ms - vm.runStart) / 1000)} از ${p.s} ثانیه؛ LED نشانگر روشن است و چرخش دسته نادیده گرفته می‌شود.`;
-        return `برنامه‌ی انتخاب‌شده: «${p.n}» (${p.s} ثانیه). دسته را بچرخانید تا برنامه عوض شود و با فشردن دکمه شروع کنید.`;
+        if (vm.estop)
+          return "توقف اضطراری فعال است؛ سرعت هر دو موتور صفر است و LCD پیام STOPPED را نشان می‌دهد. برای ادامه دکمه SW را بزنید.";
+        if (a.speed === 0 && b.speed === 0)
+          return "جوی‌استیک در ناحیه‌ی مرده (±۲۰۰ از مرکز) است؛ هر دو موتور متوقف‌اند. با کشیدن آن سرعت و جهت عوض می‌شود.";
+        return `M1 (محور Y): ${dirText(a.speed)} ${Math.abs(a.speed)}٪ با PWM duty ${a.duty}/255 · M2 (محور X): ${dirText(b.speed)} ${Math.abs(b.speed)}٪ با duty ${b.duty}/255 — زیر ${MIN_DUTY} موتور فقط وز‌وز می‌کند، پس duty از ${MIN_DUTY} شروع می‌شود.`;
       }
       let lastCap = "";
       (function capLoop() {
