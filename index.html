@@ -1639,7 +1639,7 @@ void loop() {
         const tg = label("GND", 0.6, "#cfcfcf");
         tg.position.set(0.4, 0.5, 0.95);
         drvG.add(tg);
-        const ld = label("L298N", 1.1, "#ffd27a");
+        const ld = label("L293D", 1.1, "#ffd27a");
         ld.position.set(0.2, 1.3, 0.6);
         drvG.add(ld);
 
@@ -1991,7 +1991,7 @@ void loop() {
             () => appear(lcdG),
           ],
           [
-            "نصب درایور موتور L298N",
+            "نصب درایور موتور L293D",
             "ENA و ENB سرعت (PWM) و IN1 تا IN4 جهت چرخش را تعیین می‌کنند.",
             () => appear(drvG),
           ],
@@ -2015,7 +2015,7 @@ void loop() {
             () => drawAll(w.lcd),
           ],
           [
-            "سیم‌کشی L298N، موتورها و باتری و روشن کردن برد",
+            "سیم‌کشی L293D، موتورها و باتری و روشن کردن برد",
             "ENA/IN1/IN2/IN3/IN4/ENB به GPIO ها، خروجی‌ها به موتورها و باتری به ورودی توان.",
             () => {
               drawAll(w.ctl);
